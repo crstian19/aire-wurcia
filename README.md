@@ -6,7 +6,7 @@ A website about the air people breathe in Murcia, Spain. It counts the days abov
 
 In 2025 the San Basilio station measured more than 15 µg/m³ of fine particles (PM2.5), the WHO daily guideline, on 137 of 363 days. The WHO accepts 3 or 4 days a year.
 
-The site is in Spanish. It is a preview for now, at [aire-wurcia.pages.dev](https://aire-wurcia.pages.dev). The final address will be `aire.wurcia.com`.
+The site is in Spanish. It is at [aire.wurcia.com](https://aire.wurcia.com).
 
 ## Run it
 
@@ -81,9 +81,8 @@ If the city changes its online form, update the steps in both `src/components/Co
 
 The complaint form runs in the browser. It sends nothing and stores nothing. Keep it that way.
 
-## Before launch
+## Still to check
 
-- The pages are `noindex` and `aire.wurcia.com` does not point to them yet.
 - A lawyer has not reviewed the letters.
 - Nobody has tested the filing steps with a real login.
 - It has only been tested in desktop builds of the browser engines, some at phone sizes. Real phones and screen readers are missing.

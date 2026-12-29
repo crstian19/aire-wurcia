@@ -14,6 +14,9 @@ const groups = [
 	['El aire', [['Salud', '/#salud'], ['Otras ciudades', '/#ciudades'], ['Días sin ZBE', '/#zbe'], ['Normas incumplidas', '/#normas'], ['Cómo quejarse', '/#quejarse']]],
 	['Datos', [['Últimas 24 horas', '/datos/#ahora'], ['Historial', '/datos/#dias'], ['Límites de 2030', '/datos/#limite'], ['La peor hora', '/datos/#noche'], ['Lo que dicen las apps', '/datos/#modelo'], ['Lo que exige Europa', '/datos/#europa']]],
 ] as const;
+// The same pages also answer at aire-wurcia.pages.dev: search engines must keep this address.
+const address = new URL(Astro.url.pathname, Astro.site).href;
+const missing = Astro.url.pathname.startsWith('/404');
 const REPO = 'https://github.com/crstian19/aire-wurcia';
 const end = dataEnd(data.lastHour);
 const updated = `${shortDate(end.day)}, ${end.time}`;
@@ -23,7 +26,7 @@ const updated = `${shortDate(end.day)}, ${end.time}`;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="robots" content="noindex" />
+		{missing ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={address} />}
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<meta property="og:type" content="website" />
@@ -31,7 +34,7 @@ const updated = `${shortDate(end.day)}, ${end.time}`;
 		<meta property="og:site_name" content="aire.wurcia" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
-		<meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />
+		<meta property="og:url" content={address} />
 		<meta property="og:image" content={new URL('/og.png', Astro.site).href} />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
