@@ -151,7 +151,7 @@ const report = buildReport({ verified, recent, dust, model, lastHour: last, stat
 
 const OUT = 'src/data/air.json';
 // The committed copy ages, since the daily job does not commit: the published one is what must not get worse.
-const PUBLISHED = 'https://aire.wurcia.com/air.json';
+const PUBLISHED = 'https://aire-wurcia.pages.dev/air.json';
 const published: unknown = await fetch(PUBLISHED, { signal: AbortSignal.timeout(15_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 if (!isPrevious(published)) console.warn(`${PUBLISHED} is not available: comparing with the committed copy only`);
 const committed: unknown = await Bun.file(OUT).json().catch(() => null);

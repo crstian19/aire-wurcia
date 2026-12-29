@@ -6,7 +6,7 @@ A website about the air people breathe in Murcia, Spain. It counts the days abov
 
 In 2025 the San Basilio station measured more than 15 µg/m³ of fine particles (PM2.5), the WHO daily guideline, on 137 of 363 days. The WHO accepts 3 or 4 days a year.
 
-The site is in Spanish. It is not online yet: the pages are `noindex`, and the address will be `aire.wurcia.com`.
+The site is in Spanish. It is a preview for now, at [aire-wurcia.pages.dev](https://aire-wurcia.pages.dev). The final address will be `aire.wurcia.com`.
 
 ## Run it
 
@@ -43,14 +43,13 @@ GitHub turns off the schedule of a public repository after 60 days without activ
 
 `bun run data` refuses to replace the data when the last measurement is more than 48 hours old, the reference station is silent, a yearly mean is missing, or a year has lost more than 5 days at any station. It compares with the copy in the repository and with the one published at `/air.json`. Then the job fails, the published site stays as it was, and a message goes to Telegram. If the loss is a real correction, run the workflow by hand with `accept_data`.
 
-To start publishing:
+## Publishing
 
-1. Create a Cloudflare Pages project called `aire-wurcia` and give it the domain `aire.wurcia.com`.
-2. Add the repository secrets `CLOUDFLARE_API_TOKEN` (only the *Cloudflare Pages: Edit* permission) and `CLOUDFLARE_ACCOUNT_ID`.
-3. Optional: add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Without them the message stays in the log.
-4. Set the repository variable `PUBLISH` to `true`.
+Cloudflare Pages is connected to this repository and builds it with `bun run pages`: every push to `main` goes to production and other branches get a preview address.
 
-The job does not commit the data it fetches. The copy in the repository only has to be recent enough to work on the site.
+The daily job leaves the measurements in the `data` branch, asks Cloudflare for a build through a deploy hook, and waits until the site shows them. It needs the secret `CLOUDFLARE_DEPLOY_HOOK` and the variable `PUBLISH` set to `true`. That hook can only start a build, so no Cloudflare token is stored here. `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are optional: without them the message stays in the log.
+
+The copy in `main` only has to be recent enough to work on the site.
 
 ## How we count
 
@@ -84,7 +83,7 @@ The complaint form runs in the browser. It sends nothing and stores nothing. Kee
 
 ## Before launch
 
-- The daily job is ready but switched off: see [The daily update](#the-daily-update).
+- The pages are `noindex` and `aire.wurcia.com` does not point to them yet.
 - A lawyer has not reviewed the letters.
 - Nobody has tested the filing steps with a real login.
 - It has only been tested in desktop builds of the browser engines, some at phone sizes. Real phones and screen readers are missing.

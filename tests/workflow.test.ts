@@ -11,7 +11,7 @@ test('a public repository never runs on our own machines', () => {
 
 test('code from a fork never sees the secrets', () => {
 	expect(yml).not.toContain('pull_request_target');
-	const steps = yml.split(/\n {6}- /).filter((s) => s.includes('secrets.'));
-	expect(steps.length).toBe(3);
-	for (const s of steps) expect(s).toMatch(/if: .*(refs\/heads\/main|== 'schedule'|!= 'pull_request')/);
+	const jobs = yml.slice(yml.indexOf('\njobs:')).split(/\n(?= {2}[a-z-]+:\n)/).filter((j) => j.includes('secrets.'));
+	expect(jobs.length).toBe(2);
+	for (const j of jobs) expect(j).toMatch(/\n {4}if: .*(refs\/heads\/main|!= 'pull_request')/);
 });
