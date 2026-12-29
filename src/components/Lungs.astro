@@ -5,6 +5,7 @@ interface Props { years: { year: number; over: number; days: { d: string; v: num
 const { years } = Astro.props;
 const views = years.map((y) => ({ ...y, bad: y.days.filter((d) => (d.v ?? 0) > WHO_PM25_DAY).length }));
 const [first] = views;
+const lastMonth = first && new Date(`${first.days.at(-1)?.d}T12:00Z`).toLocaleDateString('es', { month: 'long', timeZone: 'UTC' });
 ---
 <div class="lungs" data-years={JSON.stringify(views)} data-limit={WHO_PM25_DAY} data-src="/lungs.bin">
 	<div class="stage">
@@ -13,7 +14,7 @@ const [first] = views;
 		</div>
 		<div class="over">
 			<h2>Respirar esto mata</h2>
-			<p class="tally" aria-hidden="true"><strong><span data-count>{first?.bad}</span> <small>días</small></strong><span>insalubres <span data-span>{first?.span}</span>, hasta <span data-month-name></span></span></p>
+			<p class="tally" aria-hidden="true"><strong><span data-count>{first?.bad}</span> <small>días</small></strong><span>insalubres <span data-span>{first?.span}</span>, hasta <span data-month-name>{lastMonth}</span></span></p>
 		</div>
 		<p class="note"><strong>Cada día suelta tanto polvo como partículas finas midió la estación de San Basilio, en Murcia.</strong> El más marcado es el de los días insalubres. Es una ilustración: no dice cuánto se queda en un pulmón. Anatomía: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a>, © DBCLS, CC BY 4.0, con ramas finas añadidas.</p>
 		<p class="hint" hidden>Arrastra para girarlo</p>

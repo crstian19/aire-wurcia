@@ -25,25 +25,23 @@ export async function mountLungs(root: HTMLElement) {
 	const spanText = root.querySelector<HTMLElement>('[data-span]');
 	const month = root.querySelector<HTMLElement>('[data-month-name]');
 	if (!stage || !canvas || !turn || !over || !note || !count || !month || !spanText) return;
-	const yearOf = (e: Event) => years.find((y) => String(y.year) === (e as CustomEvent<{ year: string }>).detail.year);
 	const monthName = (d: string | undefined) => new Date(`${d}T12:00Z`).toLocaleDateString('es', { month: 'long', timeZone: 'UTC' });
 
-	// Words only: nothing is downloaded or drawn, and the figures still follow the year.
-	const textOnly = () => {
-		const show = () => {
-			count.textContent = String(total);
-			spanText.textContent = span;
-			month.textContent = monthName(days.at(-1)?.d);
-		};
-		root.classList.add('nodata');
-		document.addEventListener('yearchange', (e) => {
-			const next = yearOf(e);
-			if (!next) return;
-			({ days, bad: total, span } = next);
-			show();
-		});
-		show();
+	// Until the scene is ready, or without it, the year only changes the words.
+	let refresh = () => {
+		count.textContent = String(total);
+		spanText.textContent = span;
+		month.textContent = monthName(days.at(-1)?.d);
 	};
+	refresh();
+	document.addEventListener('yearchange', (e) => {
+		const next = years.find((y) => String(y.year) === (e as CustomEvent<{ year: string }>).detail.year);
+		if (!next) return;
+		({ days, bad: total, span } = next);
+		refresh();
+	});
+	/** Nothing is downloaded or drawn. */
+	const textOnly = () => root.classList.add('nodata');
 	if (savingData()) return textOnly();
 	const anatomy = await loadLungs(root.dataset['src'] ?? '/lungs.bin').catch(() => null);
 	if (!anatomy) return textOnly();
@@ -186,12 +184,7 @@ export async function mountLungs(root: HTMLElement) {
 		root.classList.add('still');
 	}
 
-	document.addEventListener('yearchange', (e) => {
-		const next = yearOf(e);
-		if (!next) return;
-		({ days, bad: total, span } = next);
-		spread(); layout(); start();
-	});
+	refresh = () => { spread(); layout(); start(); };
 	onLevelChange(() => { resample(); layout(); start(); });
 	layout(); start();
 	// The text is measured, and the web fonts change its size.
