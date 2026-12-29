@@ -25,7 +25,7 @@ const UP_TO_DATE = 1;
 async function get(url: string, init?: RequestInit): Promise<Response> {
 	for (let attempt = 1; ; attempt++) {
 		try {
-			const r = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000) });
+			const r = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
 			if (!r.ok) throw new Error(`${r.status} ${url}`);
 			return r;
 		} catch (e) {

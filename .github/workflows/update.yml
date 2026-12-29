@@ -25,7 +25,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  fetch:
+    # The regional site never answers some of GitHub's machines, about one in eight:
+    # trying again there is useless, so `fetch-again` does it from another one.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    steps: &fetch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.4'
+      - run: bun install --frozen-lockfile
+      # Fails, and so publishes nothing, when the data is stale or a year has lost days.
+      - run: bun run data
+        env:
+          ACCEPT_DATA: ${{ inputs.accept_data }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: air
+          path: src/data/air.json
+          retention-days: 7
+          overwrite: true
+      - id: done
+        run: echo ok=true >> "$GITHUB_OUTPUT"
+
+  fetch-again:
+    needs: fetch
+    if: github.event_name != 'pull_request' && needs.fetch.outputs.ok != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    outputs:
+      ok: ${{ steps.done.outputs.ok }}
+    steps: *fetch
+
   update:
+    needs: [fetch, fetch-again]
+    # Runs even without data, to report it. A pull request uses the data in the repository.
+    if: always()
     # Never a self-hosted runner: the repository is public, so anyone can propose code that runs here.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -43,10 +86,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run font
 
-      # Fails, and so publishes nothing, when the data is stale or a year has lost days.
-      - run: bun run data
-        env:
-          ACCEPT_DATA: ${{ inputs.accept_data }}
+      - name: Stop without today's data
+        if: github.event_name != 'pull_request' && needs.fetch.outputs.ok != 'true' && needs.fetch-again.outputs.ok != 'true'
+        run: exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: air
+          path: src/data
       - run: bun run check
       - run: bun run test
       - run: bun run build
