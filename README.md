@@ -15,11 +15,11 @@ You need [Bun](https://bun.sh), `curl` and `unzip`. The data is in the repositor
 ```bash
 bun install
 bun run font      # downloads Cabinet Grotesk, see Licences
-lefthook install  # git hooks, only if you are going to commit
+lefthook install  # only to commit: needs lefthook and gitleaks
 bun run dev
 ```
 
-Before a pull request, run `just check`: types, tests and build.
+Before a pull request, run `bun run check`, `bun run test` and `bun run build`.
 
 ## Update the data
 
