@@ -26,6 +26,17 @@ const updated = `${shortDate(end.day)}, ${end.time}`;
 		<meta name="robots" content="noindex" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="es_ES" />
+		<meta property="og:site_name" content="aire.wurcia" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />
+		<meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Unos pulmones hechos de polvo, junto al texto: Murcia respira aire insalubre." />
+		<meta name="twitter:card" content="summary_large_image" />
 		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
 		<link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href={text} as="font" type="font/woff2" crossorigin />

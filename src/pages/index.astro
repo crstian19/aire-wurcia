@@ -1,4 +1,5 @@
 ---
+import Share from '../components/Share.astro';
 import Lungs from '../components/Lungs.astro';
 import Calendar from '../components/Calendar.astro';
 import YearTabs from '../components/YearTabs.astro';
@@ -12,6 +13,7 @@ import Layout from '../layouts/Layout.astro';
 import { EU2030, EU2030_YEAR, exceeds, LEVELS, level, localHour, MIN_YEAR_DAYS, WHO_PM25_DAY } from '../lib/air';
 import { LETTERS } from '../lib/letters';
 import { buildEurope, buildNorms, zoneDelay } from '../lib/norms';
+import { shareText } from '../lib/share';
 import { FILING } from '../lib/filing';
 import { measuredMean } from '../lib/dust';
 import { lungDays, yearFacts } from '../lib/years';
@@ -40,6 +42,7 @@ const home = all.find((c) => c.city === cities.home) as (typeof all)[number];
 const peer = all.find((c) => c.city === cities.peer) as (typeof all)[number];
 const peers = [peer, ...all.filter((c) => c !== home && c !== peer)];
 const SCALE = [['clean', 'Dentro de la guía de la OMS'], ['mid', 'Medio, más de 15 µg/m³'], ['high', 'Alto, más de 25'], ['worst', 'Muy alto, más de 37,5'], ['empty', 'Sin datos suficientes']] as const;
+const share = shareText(annualYear, annual?.over ?? 0);
 const today = data.lastHour.slice(0, 10);
 const delay = zoneDelay(today);
 const norms = buildNorms(data.law, data.lastHour.slice(0, 10));
@@ -109,6 +112,7 @@ const modelTips = pairs.map((p) => ({
 			<p class="note center">Cada punto es un día en la estación de <strong>San Basilio</strong>. La otra que hay en la ciudad, {second?.name}, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{overAt(y, second?.id ?? '')} {dayWord(overAt(y, second?.id ?? ''))}</strong> insalubres en {y.year}</span>)}.</p>
 			<p class="act"><a href="#quejarse">Quéjate al Ayuntamiento</a></p>
 			<p class="after">Pones tus datos y tienes el escrito hecho, con <strong>cada paso para presentarlo</strong>.</p>
+			<Share class="center" title="Compártelo" text={share} />
 		</section>
 
 		<section class="block" id="salud">
