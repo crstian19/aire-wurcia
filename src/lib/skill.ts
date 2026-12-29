@@ -79,7 +79,7 @@ Si la persona prefiere hacerlo sin ti, la web tiene un formulario que rellena el
 6. La persona pulsa «Presentar solicitud». **No está presentado hasta que aparece la pantalla con el número de registro.** Que no cierre antes.
 7. Descarga el justificante.
 
-Usa «Instancia general» y no «Quejas, sugerencias y reclamaciones»: la instancia va al servicio competente para resolver. Es un criterio práctico nuestro, no una obligación legal. No quites del escrito la referencia a la Ley Orgánica 4/2001.
+Usa «Instancia general» y no «Quejas, sugerencias y reclamaciones»: la instancia va al servicio competente para resolver. Es un criterio práctico, no una obligación legal. No quites del escrito la referencia a la Ley Orgánica 4/2001.
 
 Estos pasos salen de la guía del Ayuntamiento. Si la pantalla no coincide, dilo y sigue lo que ponga la sede.
 
@@ -122,7 +122,7 @@ Los plazos en días son hábiles: no cuentan sábados, domingos ni festivos. Los
 | Petición al Ayuntamiento | Acuse en 10 días. Rechazo motivado en 45 días; si no llega, queda admitida. Respuesta en 3 meses desde la presentación | Queja al Defensor del Pueblo con el justificante. También se puede ir al juzgado |
 | Petición de datos ambientales (el modelo de esta skill) | 1 mes. Si es muy voluminosa o compleja, 2 meses, y deben avisar durante el primero | Reclamación ante el Comisionado de Transparencia, dentro del mes siguiente |
 | Solicitud solo por la ley de transparencia, en la Región de Murcia | 20 días, ampliables otros 20 | Se entiende denegada. Reclamación ante el Comisionado de Transparencia, dentro del mes siguiente |
-| Queja al Defensor del Pueblo | No tiene un plazo de respuesta que podamos asegurar. Hay que presentarla antes de un año desde que se conocen los hechos | Preguntar por el estado con el número de queja |
+| Queja al Defensor del Pueblo | No tiene un plazo de respuesta que se pueda asegurar. Hay que presentarla antes de un año desde que se conocen los hechos | Preguntar por el estado con el número de queja |
 
 - **Reclamación:** es voluntaria y se presenta ante el [Comisionado de Transparencia de la Región de Murcia](https://comisionadotransparencia.carm.es/presentar-una-reclamacion) contra la Comunidad o un ayuntamiento de la Región. En datos ambientales manda la Ley 27/2006 y la de transparencia la completa, así que el Comisionado podría discutir si le corresponde. Avísalo.
 - **Juzgado:** para el derecho de petición hay un procedimiento especial con un plazo de diez días (Ley 29/1998, artículo 115). Los plazos corren aunque haya una queja en el Defensor del Pueblo. Si la persona se lo plantea, dile que consulte con un profesional en cuanto venza el plazo de respuesta, sin esperar al Defensor.

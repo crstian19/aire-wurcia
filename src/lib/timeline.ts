@@ -25,7 +25,7 @@ export function buildTimeline(today: string): TimelineEvent[] {
 		source: 'Ayuntamiento, acta del Pleno', href: 'https://web.murcia.es/sites/default/files/2024-11/MURCIA_PLENO_25VII2024.pdf',
 	}, {
 		date: '2024-12-03', title: 'Recomendación del Defensor del Pueblo',
-		body: 'Recomienda aprobarla **«sin más dilaciones ni retrasos»**. En su ficha consta **«Sin respuesta»**.',
+		body: 'Recomienda aprobarla «sin más dilaciones ni retrasos». En su ficha consta **«Sin respuesta»**.',
 		source: 'Defensor del Pueblo, queja 23030386', href: `https://www.defensordelpueblo.es/resoluciones/declaracion-de-zonas-de-bajas-emisiones-en-murcia/`,
 	}, {
 		date: '2025-12-30', title: 'Hay proyecto técnico',
@@ -37,7 +37,7 @@ export function buildTimeline(today: string): TimelineEvent[] {
 		source: 'BOE, Real Decreto 953/2026', href: `${BOE}/diario_boe/txt.php?id=BOE-A-2026-23268`,
 	}, {
 		date: today, title: 'Sin ordenanza',
-		body: `**${num(zoneDelay(today))} días de retraso**. A ${shortDate(CHECKED)} **no hemos encontrado ordenanza ni restricciones en vigor**.`,
+		body: `**${num(zoneDelay(today))} días de retraso**. A ${shortDate(CHECKED)} no he encontrado ordenanza ni restricciones en vigor.`,
 		source: 'Murcia Plaza, noviembre de 2026',
 		href: 'https://murciaplaza.com/murciaplaza/murcia/entre-la-falta-de-multas-en-la-zbe-y-la-transformacion-del-soterramiento-los-frentes-abiertos-de-la-movilidad-en-murcia',
 	}];

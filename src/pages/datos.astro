@@ -1,0 +1,201 @@
+---
+import YearTabs from '../components/YearTabs.astro';
+import data from '../data/air.json';
+import Layout from '../layouts/Layout.astro';
+import { EU2030, EU2030_YEAR, exceeds, LEVELS, level, localHour, MIN_YEAR_DAYS, WHO_PM25_DAY } from '../lib/air';
+import { bold, dayMonth, num, shortDate } from '../lib/format';
+import { buildEurope } from '../lib/norms';
+import { yearFacts } from '../lib/years';
+
+const allowed = EU2030.allowedDays;
+// `year` is the one running today; `annualYear`, the last one with enough days for a yearly limit.
+const { pm25Year: fine, pm10Years: years, year, annualYear } = data;
+const log = data.days;
+const refId = data.stations[0]?.id ?? '';
+const overAt = (y: (typeof data.years)[number], id: string) => (id === refId ? y.over : y.others.find((o) => o.id === id)?.over ?? 0);
+const views = data.years.map((y) => ({ ...y, ...yearFacts(y) }));
+const y30 = data.law.year;
+const limits = [
+	{ name: 'Partículas finas (PM2.5), días', value: fine.over, max: allowed, unit: 'días' },
+	{ name: 'Partículas finas (PM2.5), media anual', value: y30.pm25 ?? 0, max: EU2030_YEAR.pm25, unit: 'µg/m³' },
+	{ name: 'PM10, días', value: years.find((y) => y.year === annualYear)?.over ?? 0, max: allowed, unit: 'días' },
+	{ name: 'PM10, media anual', value: y30.pm10 ?? 0, max: EU2030_YEAR.pm10, unit: 'µg/m³' },
+	{ name: 'NO₂, media anual', value: y30.no2 ?? 0, max: EU2030_YEAR.no2, unit: 'µg/m³' },
+	{ name: 'NO₂, días', value: y30.no2Days, max: allowed, unit: 'días' },
+];
+const failed = limits.filter((l) => exceeds(l.value, l.max)).length;
+const europe = buildEurope(annualYear, failed, limits.length);
+const lowNoDust = years.filter((y) => (y.year < year || y.validDays >= MIN_YEAR_DAYS) && y.dust !== null && y.over - y.dust <= allowed).map((y) => y.year);
+const top = 60;
+const pct = (v: number) => `${(v / top) * 100}%`;
+const yearTips = years.map((y) => ({
+	t: String(y.year),
+	rows: [`${y.over} días sobre el límite`, y.dust === null ? 'Polvo sin clasificar' : `${y.dust} con polvo probable`, `${y.validDays} días con datos`],
+}));
+
+const winter = data.profiles.winter.values.map((v) => v ?? 0);
+const summer = data.profiles.summer.values.map((v) => v ?? 0);
+const peak = winter.indexOf(Math.max(...winter));
+const calm = winter.indexOf(Math.min(...winter));
+const ratio = (winter[peak] ?? 0) / (winter[calm] ?? 1);
+const months = [
+	{ id: 'winter', label: `Diciembre de ${data.profiles.winter.month.slice(0, 4)}`, values: winter },
+	{ id: 'summer', label: `Julio de ${data.profiles.summer.month.slice(0, 4)}`, values: summer },
+];
+
+const pairs = data.modelVsStation;
+const pmTop = Math.ceil(Math.max(50, ...pairs.flatMap((p) => [p.station ?? 0, p.model ?? 0])) / 25) * 25;
+const line = (key: 'station' | 'model') => {
+	let pen = 'M';
+	return pairs.map((p, i) => {
+		const v = p[key];
+		if (v === null) { pen = 'M'; return ''; }
+		const cmd = `${pen}${((i + 0.5) / pairs.length) * 100} ${100 - (v / pmTop) * 100}`;
+		pen = 'L';
+		return cmd;
+	}).join('');
+};
+const both = pairs.filter((p) => p.station !== null && p.model !== null);
+const avg = (k: 'station' | 'model') => both.reduce((a, p) => a + (p[k] ?? 0), 0) / both.length;
+const modelTips = pairs.map((p) => ({
+	t: dayMonth(p.d),
+	rows: [`Estación: ${p.station === null ? 'sin dato' : num(p.station)} µg/m³`, `Modelo: ${p.model === null ? 'sin dato' : num(p.model)} µg/m³`],
+}));
+---
+<Layout title="Datos del aire de Murcia · aire.wurcia" description="Cada día medido, la peor hora, los límites de 2030 y lo que calculan las apps.">
+	<div class="frame data-page">
+		<h1>Datos</h1>
+		<p class="lead">Si no pone otra cosa, son de la estación de San Basilio, en Murcia. <a href="/metodo/">De dónde salen y cómo se calculan</a>.</p>
+		<section class="block" id="ahora">
+			<h2 class="eyebrow">Media de las últimas 24 horas, partículas finas (PM2.5)</h2>
+			<ul class="now">
+				{data.stations.map((s, i) => (
+					<li style={`--i:${i}`}>
+						<strong>{s.town === 'Murcia' ? `Murcia, ${s.name}` : s.name}</strong>
+						{s.pm25 === null ? <p class="value">Sin datos suficientes</p> : (
+							<>
+								<p class="value">{num(s.pm25)} µg/m³, {s.pm25 > WHO_PM25_DAY ? `${num(s.pm25 / WHO_PM25_DAY, 1)} veces la guía de la OMS` : 'dentro de la guía de la OMS'}</p>
+								<p class="foot"><span class={`level l${level(s.pm25)}`}>{LEVELS[level(s.pm25)]}</span><span>hasta las {(localHour(data.lastHour) + 1) % 24}:00</span></p>
+							</>
+						)}
+					</li>
+				))}
+			</ul>
+		</section>
+
+		<section class="block" id="dias">
+			<h2>Los días malos, uno a uno</h2>
+			{views.map((y, i) => (
+				<p class="lead" data-year-view={y.year} hidden={i !== 0}>{y.run.days > 1
+					? <>En {y.year}, San Basilio llegó a pasar {y.run.days} días seguidos por encima de la guía de la OMS, hasta el {shortDate(y.run.end)}. </>
+					: y.over === 0 && <>En {y.year}, San Basilio <strong>todavía no tiene ningún día</strong> por encima de la guía de la OMS. </>}
+				{y.worst && y.over > 0 && <>El peor de {y.year} fue el {shortDate(y.worst.d)}: {num(y.worst.v, 1)} µg/m³, <strong>{num(y.worst.v / WHO_PM25_DAY, 1)} veces</strong> los {WHO_PM25_DAY} que recomienda.</>}</p>
+			))}
+			<YearTabs years={data.years} />
+			<div class="tabs" role="group" aria-label="Estación">
+				{data.stations.map((s) => <button type="button" data-station={s.id} aria-pressed={s.id === refId ? 'true' : 'false'}>{s.town === 'Murcia' ? `Murcia, ${s.name}` : s.name} {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{overAt(y, s.id)}</span>)}</button>)}
+			</div>
+			<table class="log">
+				<thead><tr>
+					<th><button class="sort" type="button" data-sort="d" aria-pressed="true">Fecha ↓</button></th>
+					<th><button class="sort" type="button" data-sort="v" aria-pressed="false">Partículas finas ↓</button></th>
+					<th>PM10</th><th>Nivel</th><th>Origen</th>
+				</tr></thead>
+				<tbody id="log">
+					{log.map((r) => (
+						<tr data-s={r.s} data-d={r.d} data-v={r.pm25} hidden={r.s !== refId || !r.d.startsWith(`${year}-`)}>
+							<td>{shortDate(r.d)}</td><td>{num(r.pm25, r.pm25 < WHO_PM25_DAY + .05 ? 2 : 1)} µg/m³</td><td>{r.pm10 === null ? '' : `PM10: ${num(r.pm10, 1)}`}</td>
+							<td><span class={`level l${level(r.pm25)}`}>{LEVELS[level(r.pm25)]}</span></td>
+							<td>{r.dust ? 'Polvo sahariano probable' : ''}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+			<button class="more" type="button" id="more">Ver todos los días</button>
+		</section>
+
+		<section class="block" id="limite">
+			<h2>Con los límites de 2030, San Basilio incumpliría {failed} de {limits.length}</h2>
+			<p class="lead">La UE baja los límites en 2030. Esto es lo que midió San Basilio en {annualYear} y el máximo que se podrá medir entonces.</p>
+			<ul class="limits">
+				{limits.map((l) => (
+					<li class:list={{ ok: !exceeds(l.value, l.max) }}>
+						<span>{l.name}</span>
+						<span class="bar" aria-hidden="true"><i style={`width:${Math.min(100, (l.value / l.max) * 50)}%`} /></span>
+						<b>{num(l.value)} {l.unit}</b><small>máximo {l.max}</small>
+					</li>
+				))}
+			</ul>
+			<p class="note">La marca vertical es el máximo legal desde 2030. San Basilio pasó del límite diario de partículas finas {fine.over} días en {annualYear}. Solo <strong>{fine.dust} de esos {fine.over} días</strong> coinciden con polvo del Sáhara.</p>
+			<figure class="chart">
+				<h3>Días al año por encima de {EU2030.pm10} µg/m³ de PM10 en San Basilio</h3>
+				<ul class="legend"><li style="--k:var(--data)">Sin polvo sahariano</li><li style="--k:var(--dust)">Con polvo probable</li><li style="--k:var(--context)">Polvo sin clasificar</li><li class="dash">Máximo desde 2030: {allowed} días</li></ul>
+				<div class="plot" tabindex="0" role="group" aria-label="Días por año. Usa las flechas para recorrerlo." data-inset="30" data-tips={JSON.stringify(yearTips)}>
+					{[0, 20, 40, 60].map((v) => <div class:list={['grid', { zero: v === 0 }]} style={`bottom:${pct(v)}`}><b>{v}</b></div>)}
+					<div class="cols">
+						{years.map((y) => (
+							<div>{y.dust === null ? <i style={`height:${pct(y.over)};background:var(--context)`} /> : (
+								<>{y.dust > 0 && <i style={`height:${pct(y.dust)};background:var(--dust)`} />}<i style={`height:${pct(y.over - y.dust)};background:var(--data)`} /></>
+							)}</div>
+						))}
+					</div>
+					<div class="limit" style={`bottom:${pct(allowed)}`}></div>
+					<output hidden></output>
+				</div>
+				<div class="axis years" aria-hidden="true">{years.map((y) => <span>{y.year}</span>)}</div>
+				<p class="note">El polvo sahariano se puede descontar para evaluar el límite. Si se quitan todos los días con polvo probable, {lowNoDust.length ? `${new Intl.ListFormat('es').format(lowNoDust.map(String))} quedan dentro del máximo y el resto de años clasificados no` : 'todos los años clasificados siguen por encima'}. En 2018 solo hay {years.find((y) => y.year === 2018)?.validDays} días con datos, y {year} aún no ha terminado.</p>
+				<details><summary>Ver en tabla</summary><table><thead><tr><th>Año</th><th>Días sobre el límite</th><th>Con polvo probable</th><th>Días con datos</th></tr></thead><tbody>{years.map((y) => <tr><td>{y.year}</td><td>{y.over}</td><td>{y.dust ?? 'Sin clasificar'}</td><td>{y.validDays}</td></tr>)}</tbody></table></details>
+			</figure>
+		</section>
+
+		<section class="block" id="noche">
+			<h2>La peor hora de diciembre son las {peak}:00</h2>
+			<p class="lead">A esa hora, San Basilio mide <strong>{num(ratio, 1)} veces</strong> las partículas finas de las {calm}:00. Cada punto es 1 µg/m³.</p>
+			<div class="tabs" role="group" aria-label="Mes">{months.map((m, i) => <button type="button" data-month={m.id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.label}</button>)}</div>
+			<div class="night">
+				{months.map((m, k) => (
+					<div id={`m-${m.id}`} hidden={k !== 0}><svg viewBox="0 0 960 312" role="img" aria-label={`${m.label}: ${m.values.map((v, h) => `${h}:00, ${num(v)}`).join('; ')} µg/m³`}>
+						{m.values.map((v, h) => (
+							<g data-hot={v > 30 ? '' : undefined}><title>{h}:00 · {num(v)} µg/m³</title>
+								<rect x={h * 40} y="0" width="40" height="312" fill="transparent" />
+								{Array.from({ length: Math.round(v) }, (_, n) => <circle cx={h * 40 + 14 + (n % 2) * 12} cy={304 - Math.floor(n / 2) * 12} r="4.200" />)}
+							</g>
+						))}
+					</svg></div>
+				))}
+				<div class="axis hours" aria-hidden="true">{winter.map((_, h) => <span>{h}:00</span>)}</div>
+				<p class="note">Media de cada hora del mes, en hora local. En rojo, las horas que pasan de 30 µg/m³.</p>
+			</div>
+			<p class="note">El frío de la noche atrapa el aire cerca del suelo, y con él lo que se emite. El Ayuntamiento <a href="https://borm.es/services/anuncio/ano/2024/numero/3679/pdf?id=828708">señala sobre todo al tráfico y a las quemas agrícolas</a>. <strong>No cita ningún estudio</strong>, y yo no he encontrado ninguno que diga cuánto pone cada uno en las partículas finas de Murcia.</p>
+			<details><summary>Ver en tabla</summary><table><thead><tr><th>Hora</th>{months.map((m) => <th>{m.label}</th>)}</tr></thead><tbody>{winter.map((v, h) => <tr><td>{h}:00</td><td>{num(v)} µg/m³</td><td>{num(summer[h] ?? 0)} µg/m³</td></tr>)}</tbody></table></details>
+		</section>
+
+		<section class="block" id="modelo">
+			<h2>Por qué tu app dice otra cosa</h2>
+			<p class="lead">En los últimos {both.length} días con ambos datos, San Basilio ha medido <strong>{num(avg('station'))} µg/m³</strong> de media. El modelo CAMS estimaba {num(avg('model'))}. Si tu app solo usa el modelo, te enseña un aire más limpio que el que mide la estación.</p>
+			<figure class="chart">
+				<h3>Partículas finas por día, µg/m³</h3>
+				<ul class="legend strokes"><li style="--k:var(--data)">Medido en San Basilio</li><li style="--k:var(--context)">Estimado por CAMS</li></ul>
+				<div class="plot" tabindex="0" role="group" aria-label="Medida y modelo por día. Usa las flechas para recorrerlo." data-inset="30" data-tips={JSON.stringify(modelTips)}>
+					{Array.from({ length: pmTop / 25 + 1 }, (_, i) => i * 25).map((v) => <div class:list={['grid', { zero: v === 0 }]} style={`bottom:${(v / pmTop) * 100}%`}><b>{v}</b></div>)}
+					<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={line('model')} stroke="var(--context)" /><path d={line('station')} stroke="var(--data)" /></svg>
+					<div class="cross" hidden></div><output hidden></output>
+				</div>
+				<div class="ends" aria-hidden="true"><span>{dayMonth(pairs[0]?.d ?? '')}</span><span>{dayMonth(pairs.at(-1)?.d ?? '')}</span></div>
+				<p class="note">El modelo calcula una media para una zona de varios kilómetros. La estación mide un punto de la ciudad. Parte de la diferencia viene de ahí.</p>
+				<details><summary>Ver en tabla</summary><table><thead><tr><th>Día</th><th>Estación</th><th>Modelo</th></tr></thead><tbody>{pairs.map((p) => <tr><td>{shortDate(p.d)}</td><td>{p.station ?? 'Sin dato'}</td><td>{p.model ?? 'Sin dato'}</td></tr>)}</tbody></table></details>
+			</figure>
+		</section>
+
+		<section class="block" id="europa">
+			<h2>España va tarde con la nueva directiva del aire</h2>
+			<p class="lead">La directiva tenía que estar en la ley española <strong>el 11 de diciembre de 2026</strong>. El Ministerio todavía la tramita.</p>
+			<div class="europe">
+				{([['Ya obligatorio', europe.due], ['Lo que viene', europe.next]] as const).map(([label, rules]) => (
+					<div><h3>{label}</h3><ul>{rules.map((e) => <li><p class="when">{e.when}</p><p><b>{e.title}</b></p><p set:html={bold(e.text)} /><p class="src"><a href={e.href}>{e.source}</a></p></li>)}</ul></div>
+				))}
+			</div>
+		</section>
+	</div>
+</Layout>
+<script>import '../scripts/datos';</script>

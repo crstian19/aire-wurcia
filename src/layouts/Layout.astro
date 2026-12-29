@@ -10,9 +10,9 @@ import { shortDate } from '../lib/format';
 
 interface Props { title: string; description: string; }
 const { title, description } = Astro.props;
-const links = [
-	['Salud', '/#salud'], ['Otras ciudades', '/#ciudades'], ['Días sin ZBE', '/#zbe'], ['Normas incumplidas', '/#normas'], ['Lo que exige Europa', '/#europa'], ['Últimas 24 horas', '/#ahora'], ['Historial', '/#dias'], ['Límites de 2030', '/#limite'],
-	['La peor hora', '/#noche'], ['Lo que dicen las apps', '/#modelo'], ['Cómo quejarse', '/#quejarse'],
+const groups = [
+	['El aire', [['Salud', '/#salud'], ['Otras ciudades', '/#ciudades'], ['Días sin ZBE', '/#zbe'], ['Normas incumplidas', '/#normas'], ['Cómo quejarse', '/#quejarse']]],
+	['Datos', [['Últimas 24 horas', '/datos/#ahora'], ['Historial', '/datos/#dias'], ['Límites de 2030', '/datos/#limite'], ['La peor hora', '/datos/#noche'], ['Lo que dicen las apps', '/datos/#modelo'], ['Lo que exige Europa', '/datos/#europa']]],
 ] as const;
 const REPO = 'https://github.com/crstian19/aire-wurcia';
 const end = dataEnd(data.lastHour);
@@ -47,8 +47,7 @@ const updated = `${shortDate(end.day)}, ${end.time}`;
 			<a class="brand" href="/"><img src="/icon.svg" width="30" height="30" alt="" />aire.wurcia</a>
 			<button class="menu" type="button" aria-expanded="false" aria-controls="sections">Secciones</button>
 			<nav id="sections" aria-label="Secciones">
-				<p>El aire</p>
-				<ul>{links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+				{groups.map(([title, links]) => <><p>{title}</p><ul>{links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul></>)}
 				<p>Proyecto</p>
 				<ul class="project">
 					<li><a href="/metodo/" aria-current={Astro.url.pathname.startsWith('/metodo') ? 'page' : undefined}>Método y fuentes</a></li>

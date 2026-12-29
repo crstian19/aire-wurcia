@@ -14,7 +14,7 @@ const body = (id: string) => LETTERS.find((l) => l.id === id)?.body ?? '';
 				<label>Nacionalidad <input name="nation" value="española" autocomplete="off" /></label>
 				<label>Correo o dirección para que te contesten <input name="contact" autocomplete="email" /></label>
 				<label>Cómo te afecta, si quieres contarlo <textarea name="reason" rows="3" placeholder="Mi hija tiene asma y su colegio está junto a la autovía"></textarea></label>
-				<p class="note"><strong>Lo que escribes no sale de tu navegador.</strong> No lo guardamos ni lo vemos. Si cierras la página, se borra.</p>
+				<p class="note"><strong>Lo que escribes no sale de tu navegador.</strong> No se guarda en ningún sitio. Si cierras la página, se borra.</p>
 			</form>
 			<div class="paper">
 				<pre id="letter-ayuntamiento" tabindex="0" role="region" aria-label="Tu escrito para el Ayuntamiento">{body('ayuntamiento')}</pre>

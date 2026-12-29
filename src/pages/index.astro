@@ -10,19 +10,16 @@ import ZoneTimeline from '../components/ZoneTimeline.svelte';
 import cities from '../data/cities.json';
 import data from '../data/air.json';
 import Layout from '../layouts/Layout.astro';
-import { EU2030, EU2030_YEAR, exceeds, LEVELS, level, localHour, MIN_YEAR_DAYS, WHO_PM25_DAY } from '../lib/air';
 import { LETTERS } from '../lib/letters';
-import { buildEurope, buildNorms, zoneDelay } from '../lib/norms';
+import { buildNorms, zoneDelay } from '../lib/norms';
 import { shareText } from '../lib/share';
 import { FILING } from '../lib/filing';
 import { measuredMean } from '../lib/dust';
 import { lungDays, yearFacts } from '../lib/years';
-import { bold, dayMonth, num, shortDate, whereText, yearLabel } from '../lib/format';
+import { bold, num, whereText, yearLabel } from '../lib/format';
 
-const allowed = EU2030.allowedDays;
 // `year` is the one running today; `annualYear`, the last one with enough days for a yearly limit.
-const { pm25Year: fine, pm10Years: years, year, annualYear } = data;
-const log = data.days;
+const { year, annualYear } = data;
 const [reference] = data.stations;
 const refId = reference?.id ?? '';
 const prompt = `Lee ${new URL('/skill.md', Astro.site)} y ayúdame a presentar una queja por el aire de Murcia.`;
@@ -46,93 +43,46 @@ const share = shareText(annualYear, annual?.over ?? 0);
 const today = data.lastHour.slice(0, 10);
 const delay = zoneDelay(today);
 const norms = buildNorms(data.law, data.lastHour.slice(0, 10));
-const y30 = data.law.year;
-const limits = [
-	{ name: 'Partículas finas (PM2.5), días', value: fine.over, max: allowed, unit: 'días' },
-	{ name: 'Partículas finas (PM2.5), media anual', value: y30.pm25 ?? 0, max: EU2030_YEAR.pm25, unit: 'µg/m³' },
-	{ name: 'PM10, días', value: years.find((y) => y.year === annualYear)?.over ?? 0, max: allowed, unit: 'días' },
-	{ name: 'PM10, media anual', value: y30.pm10 ?? 0, max: EU2030_YEAR.pm10, unit: 'µg/m³' },
-	{ name: 'NO₂, media anual', value: y30.no2 ?? 0, max: EU2030_YEAR.no2, unit: 'µg/m³' },
-	{ name: 'NO₂, días', value: y30.no2Days, max: allowed, unit: 'días' },
-];
-const failed = limits.filter((l) => exceeds(l.value, l.max)).length;
-const europe = buildEurope(annualYear, failed, limits.length);
-const lowNoDust = years.filter((y) => (y.year < year || y.validDays >= MIN_YEAR_DAYS) && y.dust !== null && y.over - y.dust <= allowed).map((y) => y.year);
-const top = 60;
-const pct = (v: number) => `${(v / top) * 100}%`;
-const yearTips = years.map((y) => ({
-	t: String(y.year),
-	rows: [`${y.over} días sobre el límite`, y.dust === null ? 'Polvo sin clasificar' : `${y.dust} con polvo probable`, `${y.validDays} días con datos`],
-}));
-
-const winter = data.profiles.winter.values.map((v) => v ?? 0);
-const summer = data.profiles.summer.values.map((v) => v ?? 0);
-const peak = winter.indexOf(Math.max(...winter));
-const calm = winter.indexOf(Math.min(...winter));
-const ratio = (winter[peak] ?? 0) / (winter[calm] ?? 1);
-const months = [
-	{ id: 'winter', label: `Diciembre de ${data.profiles.winter.month.slice(0, 4)}`, values: winter },
-	{ id: 'summer', label: `Julio de ${data.profiles.summer.month.slice(0, 4)}`, values: summer },
-];
-
-const pairs = data.modelVsStation;
-const pmTop = Math.ceil(Math.max(50, ...pairs.flatMap((p) => [p.station ?? 0, p.model ?? 0])) / 25) * 25;
-const line = (key: 'station' | 'model') => {
-	let pen = 'M';
-	return pairs.map((p, i) => {
-		const v = p[key];
-		if (v === null) { pen = 'M'; return ''; }
-		const cmd = `${pen}${((i + 0.5) / pairs.length) * 100} ${100 - (v / pmTop) * 100}`;
-		pen = 'L';
-		return cmd;
-	}).join('');
-};
-const both = pairs.filter((p) => p.station !== null && p.model !== null);
-const avg = (k: 'station' | 'model') => both.reduce((a, p) => a + (p[k] ?? 0), 0) / both.length;
-const modelTips = pairs.map((p) => ({
-	t: dayMonth(p.d),
-	rows: [`Estación: ${p.station === null ? 'sin dato' : num(p.station)} µg/m³`, `Modelo: ${p.model === null ? 'sin dato' : num(p.model)} µg/m³`],
-}));
 ---
 <Layout title="Murcia respira aire insalubre · aire.wurcia" description={`${annual?.over} de ${annual?.measured} días de ${annualYear} por encima de la guía de la OMS, y las normas que no se cumplen.`}>
 	<div class="frame">
 		<section class="hero">
 			<h1><span>Murcia respira</span><span>aire insalubre.</span></h1>
-			<p class="lead">La OMS admite <a href="https://www.who.int/news-room/questions-and-answers/item/who-global-air-quality-guidelines"><strong>3 o 4 días al año</strong></a> por encima de su guía de partículas finas. La estación de San Basilio, en Murcia, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{y.over}</strong> en {y.year}</span>)}.</p>
+			<p class="lead">La OMS admite <a href="https://www.who.int/news-room/questions-and-answers/item/who-global-air-quality-guidelines">3 o 4 días al año</a> por encima de su guía de partículas finas. La estación de San Basilio, en Murcia, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{y.over}</strong> en {y.year}</span>)}.</p>
 			<YearTabs years={data.years} class="center" />
 			<ul class="figures">
 				<li>{views.map((y, i) => (
-					<div data-year-view={y.year} hidden={i !== 0}><strong>{y.over} <small>{dayWord(y.over)}</small></strong><span><strong>de aire insalubre</strong> en {y.year}{y.measured ? `, de ${y.measured} ${y.measured === 1 ? 'medido' : 'medidos'}` : ', que acaba de empezar'}.{y.before && <> <strong>En {y.before.year} fueron {y.before.over}</strong></>}</span></div>
+					<div data-year-view={y.year} hidden={i !== 0}><strong>{y.over} <small>{dayWord(y.over)}</small></strong><span>de aire insalubre en {y.year}{y.measured ? `, de ${y.measured} ${y.measured === 1 ? 'medido' : 'medidos'}` : ', que acaba de empezar'}.{y.before && <> En {y.before.year} fueron {y.before.over}</>}</span></div>
 				))}</li>
-				<li><strong>{num(delay)} <small>días</small></strong><span><strong>sin la zona de bajas emisiones</strong> que exige la ley</span></li>
-				<li><strong>201 <small>muertes</small></strong><span><strong>al año que se evitarían</strong> con partículas finas dentro de la guía, según ISGlobal</span></li>
+				<li><strong>{num(delay)} <small>días</small></strong><span>sin la zona de bajas emisiones que exige la ley</span></li>
+				<li><strong>201 <small>muertes</small></strong><span>al año que se evitarían con partículas finas dentro de la guía, según ISGlobal</span></li>
 			</ul>
 			{views.map((y, i) => <div data-year-view={y.year} hidden={i !== 0}><Calendar class="big" year={y.year} values={y.values} label={`${y.year}: ${y.over} días por encima de la guía de la OMS, ${y.measured - y.over} dentro y ${y.values.length - y.measured} sin datos suficientes`} /></div>)}
 			<ul class="legend center scale">{SCALE.map(([k, t]) => <li class={`dot ${k}`}>{t}</li>)}</ul>
-			<p class="note center">Cada punto es un día en la estación de <strong>San Basilio</strong>. La otra que hay en la ciudad, {second?.name}, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{overAt(y, second?.id ?? '')} {dayWord(overAt(y, second?.id ?? ''))}</strong> insalubres en {y.year}</span>)}.</p>
+			<p class="note center">Cada punto es un día en la estación de San Basilio. La otra que hay en la ciudad, {second?.name}, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} {overAt(y, second?.id ?? '')} {dayWord(overAt(y, second?.id ?? ''))} insalubres en {y.year}</span>)}. <a href="/datos/">Ver todos los datos</a></p>
 			<p class="act"><a href="#quejarse">Quéjate al Ayuntamiento</a></p>
-			<p class="after">Pones tus datos y tienes el escrito hecho, con <strong>cada paso para presentarlo</strong>.</p>
+			<p class="after">El escrito ya está hecho, solo tienes que poner tus datos y presentarlo.</p>
 			<Share class="center" title="Compártelo" text={share} />
 		</section>
 
 		<section class="block" id="salud">
 			<Lungs years={lungs} />
-			<p class="lead">ISGlobal calcula que en la ciudad de Murcia se evitarían <a href="https://isglobalranking.org/city/murcia/"><strong>201 muertes al año</strong></a> si las partículas finas cumplieran la guía de la OMS. Con el NO₂ <strong>son 59</strong>.</p>
-			<p class="note">Es <strong>una estimación</strong> con datos de 2015, no un recuento de fallecidos. Las dos cifras no se deben sumar.</p>
+			<p class="lead">ISGlobal calcula que en la ciudad de Murcia se evitarían <a href="https://isglobalranking.org/city/murcia/"><strong>201 muertes al año</strong></a> si las partículas finas cumplieran la guía de la OMS. Con el NO₂ son 59.</p>
+			<p class="note">Es una estimación con datos de 2015, no un recuento de fallecidos. Las dos cifras no se deben sumar.</p>
 			<ul class="harm">
 				<li><h3>Cáncer</h3><p>La agencia del cáncer de la OMS clasifica las partículas del aire en el grupo 1, el de lo que <strong>se sabe que causa cáncer</strong> en las personas.</p><p class="src"><a href="https://www.iarc.who.int/wp-content/uploads/2018/07/pr221_E.pdf">IARC, 2013</a></p></li>
-				<li><h3>Corazón y cerebro</h3><p><strong>El 68 % de las muertes prematuras</strong> que la OMS atribuye al aire contaminado en el mundo son por <strong>cardiopatías e ictus</strong>.</p><p class="src"><a href="https://www.who.int/es/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health">OMS, datos de 2019</a></p></li>
-				<li><h3>Pulmones</h3><p>En 2015, la Arrixaca atendió <strong>12.354 urgencias infantiles</strong> por problemas respiratorios. A más NO₂ y más ozono, más probable era que <strong>acabaran en ingreso</strong>.</p><p class="src"><a href="https://www.analesdepediatria.org/es-urban-air-pollution-hospital-admissions-articulo-S2341287920301204">Anales de Pediatría, 2020</a></p></li>
+				<li><h3>Corazón y cerebro</h3><p><strong>El 68 % de las muertes prematuras</strong> que la OMS atribuye al aire contaminado en el mundo son por cardiopatías e ictus.</p><p class="src"><a href="https://www.who.int/es/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health">OMS, datos de 2019</a></p></li>
+				<li><h3>Pulmones</h3><p>En 2015, la Arrixaca atendió <strong>12.354 urgencias infantiles</strong> por problemas respiratorios. A más NO₂ y más ozono, más probable era que acabaran en ingreso.</p><p class="src"><a href="https://www.analesdepediatria.org/es-urban-air-pollution-hospital-admissions-articulo-S2341287920301204">Anales de Pediatría, 2020</a></p></li>
 			</ul>
-			<p class="lead">La Comunidad registra cada visita a urgencias, pero <a href="https://sms.carm.es/ricsmur/bitstream/handle/123456789/20384/Informe_CMBD_urgencias_2024_v4.pdf">solo hemos encontrado publicados los totales por año</a>. Con eso <strong>nadie puede comprobar qué pasa en los hospitales</strong> cuando sube la contaminación.</p>
+			<p class="lead">La Comunidad registra cada visita a urgencias, pero <a href="https://sms.carm.es/ricsmur/bitstream/handle/123456789/20384/Informe_CMBD_urgencias_2024_v4.pdf">solo he encontrado publicados los totales por año</a>. Con eso no se puede comprobar qué pasa en los hospitales cuando sube la contaminación.</p>
 		</section>
 
 		<section class="block" id="ciudades">
-			<h2>En {cities.year}, {home.over} días malos en {home.city}. <span data-peer="over">{peer.over}</span> en <span data-peer="city">{peer.city}</span>.</h2>
+			<h2>{peers.map((c) => <span data-lead={c.city} hidden={c !== peer}>{c === peer
+				? `${c.city} tiene casi los mismos habitantes y ${home.over - c.over} días malos menos`
+				: `${c.city} tuvo ${home.over - c.over} días malos menos que ${home.city}`}</span>)}</h2>
 			{peers.map((c) => (
-				<p class="lead" data-lead={c.city} hidden={c !== peer}>{c === peer
-					? <>{c.city} es la ciudad española <strong>más parecida en población</strong>: {people(c.city)}.000 habitantes, frente a {people(home.city)}.000.</>
-					: <>{c.city} tiene <strong>{people(c.city)}.000 habitantes</strong>. {home.city}, {people(home.city)}.000.</>} {home.city} tuvo <strong>{home.over - c.over} días más</strong> por encima de la guía de la OMS que {c.city}.</p>
+				<p class="lead" data-lead={c.city} hidden={c !== peer}>En {cities.year}, la peor estación de {c.city} pasó de la guía de la OMS <strong>{c.over} días</strong>, y la de {home.city}, {home.over}. {c.city} tiene {people(c.city)}.000 habitantes y {home.city}, {people(home.city)}.000.</p>
 			))}
 			<div class="tabs" role="group" aria-label="Ciudad con la que comparar">
 				{peers.map((c) => <button type="button" data-city={c.city} data-over={c.over} data-valid={c.validDays} data-mean={c.mean} data-days={JSON.stringify(c.calendar)} aria-pressed={c === peer ? 'true' : 'false'}>{c.city} <span>{c.over}</span></button>)}
@@ -157,18 +107,18 @@ const modelTips = pairs.map((p) => ({
 					</li>
 				))}
 			</ul>
-			<p class="note">Días de {cities.year} por encima de la guía de la OMS para partículas finas, en <strong>la peor estación de cada ciudad</strong>. El polvo de cada pulmón es <strong>proporcional a su media del año</strong>, y el más marcado es el de los días malos. Es una ilustración, como la de arriba. No es solo cosa de San Basilio: {second?.name}, la otra estación de Murcia, pasó <strong>{cities.other?.over} días</strong>. Datos validados de la Agencia Europea de Medio Ambiente, ciudades de 300.000 a 750.000 habitantes. <a href="/metodo#ciudades">Cómo las comparamos</a>.</p>
+			<p class="note">Días de {cities.year} por encima de la guía de la OMS para partículas finas, en la peor estación de cada ciudad. El polvo de cada pulmón es proporcional a su media del año, y el más marcado es el de los días malos. Es una ilustración, como la de arriba. {second?.name}, la otra estación de Murcia, pasó <strong>{cities.other?.over} días</strong>. Datos validados de la Agencia Europea de Medio Ambiente, ciudades de 300.000 a 750.000 habitantes. <a href="/metodo#ciudades">Cómo están comparadas</a>.</p>
 		</section>
 
 		<section class="block" id="zbe">
 			<h2 class="delay"><strong><DelayCount days={delay} client:visible={{ rootMargin: '400px' }} /> <small>días</small></strong> <span>sin zona de bajas emisiones</span></h2>
-			<p class="lead">El Ayuntamiento tiene <strong>dinero europeo</strong>, el <strong>voto del Pleno</strong>, una <strong>recomendación del Defensor del Pueblo</strong> y un <strong>proyecto técnico</strong>. Lo que no hemos encontrado es <strong>la ordenanza</strong>.</p>
+			<p class="lead">Hay dinero europeo, lo ha votado el Pleno, lo ha pedido el Defensor del Pueblo y existe un proyecto técnico, pero <strong>no he encontrado ninguna ordenanza</strong>.</p>
 			<ZoneTimeline today={today} />
 		</section>
 
 		<section class="block" id="normas">
 			<h2>Las normas que se saltan</h2>
-			<p class="lead">Qué <strong>exige la ley</strong>, qué <strong>han hecho</strong> y a quién hay que <strong>pedirle cuentas</strong>. Cuando la ley les da la razón, también lo decimos.</p>
+			<p class="lead">Lo que dice la ley y lo que ha hecho cada administración, con el enlace para que lo compruebes.</p>
 			<ol class="norms">
 				{norms.map((n) => (
 					<li>
@@ -180,169 +130,38 @@ const modelTips = pairs.map((p) => ({
 			</ol>
 		</section>
 
-		<section class="block" id="europa">
-			<h2>España ya llega tarde a la nueva ley europea del aire</h2>
-			<p class="lead">La directiva tenía que estar en la ley española <strong>el 11 de diciembre de 2026</strong>. El Ministerio <strong>todavía la tramita</strong>.</p>
-			<div class="europe">
-				{([['Ya obligatorio', europe.due], ['Lo que viene', europe.next]] as const).map(([label, rules]) => (
-					<div><h3>{label}</h3><ul>{rules.map((e) => <li><p class="when">{e.when}</p><p><b>{e.title}</b></p><p set:html={bold(e.text)} /><p class="src"><a href={e.href}>{e.source}</a></p></li>)}</ul></div>
-				))}
-			</div>
-		</section>
-
-		<section class="block" id="ahora">
-			<h2 class="eyebrow">Media de las últimas 24 horas, partículas finas (PM2.5)</h2>
-			<ul class="now">
-				{data.stations.map((s, i) => (
-					<li style={`--i:${i}`}>
-						<strong>{s.town === 'Murcia' ? `Murcia, ${s.name}` : s.name}</strong>
-						{s.pm25 === null ? <p class="value">Sin datos suficientes</p> : (
-							<>
-								<p class="value">{num(s.pm25)} µg/m³, {s.pm25 > WHO_PM25_DAY ? `${num(s.pm25 / WHO_PM25_DAY, 1)} veces la guía de la OMS` : 'dentro de la guía de la OMS'}</p>
-								<p class="foot"><span class={`level l${level(s.pm25)}`}>{LEVELS[level(s.pm25)]}</span><span>hasta las {(localHour(data.lastHour) + 1) % 24}:00</span></p>
-							</>
-						)}
-					</li>
-				))}
-			</ul>
-		</section>
-
-		<section class="block" id="dias">
-			<h2>Los días malos, uno a uno</h2>
-			{views.map((y, i) => (
-				<p class="lead" data-year-view={y.year} hidden={i !== 0}>{y.run.days > 1
-					? <>En {y.year}, la estación de San Basilio, en Murcia, llegó a pasar <strong>{y.run.days} días seguidos</strong> por encima de la guía de la OMS, hasta el {shortDate(y.run.end)}. </>
-					: y.over === 0 && <>En {y.year}, la estación de San Basilio, en Murcia, <strong>todavía no tiene ningún día</strong> por encima de la guía de la OMS. </>}
-				{y.worst && y.over > 0 && <>El peor de {y.year} fue <strong>el {shortDate(y.worst.d)}</strong>: {num(y.worst.v, 1)} µg/m³, <strong>{num(y.worst.v / WHO_PM25_DAY, 1)} veces</strong> los {WHO_PM25_DAY} que recomienda.</>}</p>
-			))}
-			<YearTabs years={data.years} />
-			<div class="tabs" role="group" aria-label="Estación">
-				{data.stations.map((s) => <button type="button" data-station={s.id} aria-pressed={s.id === refId ? 'true' : 'false'}>{s.town === 'Murcia' ? `Murcia, ${s.name}` : s.name} {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{overAt(y, s.id)}</span>)}</button>)}
-			</div>
-			<table class="log">
-				<thead><tr>
-					<th><button class="sort" type="button" data-sort="d" aria-pressed="true">Fecha ↓</button></th>
-					<th><button class="sort" type="button" data-sort="v" aria-pressed="false">Partículas finas ↓</button></th>
-					<th>PM10</th><th>Nivel</th><th>Origen</th>
-				</tr></thead>
-				<tbody id="log">
-					{log.map((r) => (
-						<tr data-s={r.s} data-d={r.d} data-v={r.pm25} hidden={r.s !== refId || !r.d.startsWith(`${year}-`)}>
-							<td>{shortDate(r.d)}</td><td>{num(r.pm25, r.pm25 < WHO_PM25_DAY + .05 ? 2 : 1)} µg/m³</td><td>{r.pm10 === null ? '' : `PM10: ${num(r.pm10, 1)}`}</td>
-							<td><span class={`level l${level(r.pm25)}`}>{LEVELS[level(r.pm25)]}</span></td>
-							<td>{r.dust ? 'Polvo sahariano probable' : ''}</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-			<button class="more" type="button" id="more">Ver todos los días</button>
-		</section>
-
-		<section class="block" id="limite">
-			<h2>Murcia no está lista para 2030</h2>
-			<p class="lead">La UE baja los límites en 2030. Con el aire de {annualYear}, la estación de San Basilio, en Murcia, incumpliría <strong>{failed} de los {limits.length}</strong> que miramos.</p>
-			<ul class="limits">
-				{limits.map((l) => (
-					<li class:list={{ ok: !exceeds(l.value, l.max) }}>
-						<span>{l.name}</span>
-						<span class="bar" aria-hidden="true"><i style={`width:${Math.min(100, (l.value / l.max) * 50)}%`} /></span>
-						<b>{num(l.value)} {l.unit}</b><small>máximo {l.max}</small>
-					</li>
-				))}
-			</ul>
-			<p class="note">La marca vertical es el máximo legal desde 2030. El <strong>Sáhara no sirve de excusa</strong> para las partículas finas: solo <strong>{fine.dust} de esos {fine.over} días</strong> de {annualYear} coinciden con polvo probable.</p>
-			<figure class="chart">
-				<h3>Días al año por encima de {EU2030.pm10} µg/m³ de PM10 en la estación de San Basilio, Murcia</h3>
-				<ul class="legend"><li style="--k:var(--data)">Sin polvo sahariano</li><li style="--k:var(--dust)">Con polvo probable</li><li style="--k:var(--context)">Polvo sin clasificar</li><li class="dash">Máximo desde 2030: {allowed} días</li></ul>
-				<div class="plot" tabindex="0" role="group" aria-label="Días por año. Usa las flechas para recorrerlo." data-inset="30" data-tips={JSON.stringify(yearTips)}>
-					{[0, 20, 40, 60].map((v) => <div class:list={['grid', { zero: v === 0 }]} style={`bottom:${pct(v)}`}><b>{v}</b></div>)}
-					<div class="cols">
-						{years.map((y) => (
-							<div>{y.dust === null ? <i style={`height:${pct(y.over)};background:var(--context)`} /> : (
-								<>{y.dust > 0 && <i style={`height:${pct(y.dust)};background:var(--dust)`} />}<i style={`height:${pct(y.over - y.dust)};background:var(--data)`} /></>
-							)}</div>
-						))}
-					</div>
-					<div class="limit" style={`bottom:${pct(allowed)}`}></div>
-					<output hidden></output>
-				</div>
-				<div class="axis years" aria-hidden="true">{years.map((y) => <span>{y.year}</span>)}</div>
-				<p class="note">El polvo sahariano <strong>se puede descontar</strong> para evaluar el límite. Si se quitan todos los días con polvo probable, {lowNoDust.length ? `${new Intl.ListFormat('es').format(lowNoDust.map(String))} quedan dentro del máximo y el resto de años clasificados no` : 'todos los años clasificados siguen por encima'}. En 2018 solo hay {years.find((y) => y.year === 2018)?.validDays} días con datos, y {year} aún no ha terminado.</p>
-				<details><summary>Ver en tabla</summary><table><thead><tr><th>Año</th><th>Días sobre el límite</th><th>Con polvo probable</th><th>Días con datos</th></tr></thead><tbody>{years.map((y) => <tr><td>{y.year}</td><td>{y.over}</td><td>{y.dust ?? 'Sin clasificar'}</td><td>{y.validDays}</td></tr>)}</tbody></table></details>
-			</figure>
-		</section>
-
-		<section class="block" id="noche">
-			<h2>La peor hora de diciembre son las {peak}:00</h2>
-			<p class="lead">A esa hora, la estación de San Basilio, en Murcia, mide <strong>{num(ratio, 1)} veces</strong> las partículas finas de las {calm}:00. Cada punto es 1 µg/m³.</p>
-			<div class="tabs" role="group" aria-label="Mes">{months.map((m, i) => <button type="button" data-month={m.id} aria-pressed={i === 0 ? 'true' : 'false'}>{m.label}</button>)}</div>
-			<div class="night">
-				{months.map((m, k) => (
-					<div id={`m-${m.id}`} hidden={k !== 0}><svg viewBox="0 0 960 312" role="img" aria-label={`${m.label}: ${m.values.map((v, h) => `${h}:00, ${num(v)}`).join('; ')} µg/m³`}>
-						{m.values.map((v, h) => (
-							<g data-hot={v > 30 ? '' : undefined}><title>{h}:00 · {num(v)} µg/m³</title>
-								<rect x={h * 40} y="0" width="40" height="312" fill="transparent" />
-								{Array.from({ length: Math.round(v) }, (_, n) => <circle cx={h * 40 + 14 + (n % 2) * 12} cy={304 - Math.floor(n / 2) * 12} r="4.200" />)}
-							</g>
-						))}
-					</svg></div>
-				))}
-				<div class="axis hours" aria-hidden="true">{winter.map((_, h) => <span>{h}:00</span>)}</div>
-				<p class="note">Media de cada hora del mes, en hora local. En rojo, las horas que pasan de 30 µg/m³.</p>
-			</div>
-			<p class="note">El frío de la noche atrapa el aire cerca del suelo, y con él lo que se emite. El Ayuntamiento <a href="https://borm.es/services/anuncio/ano/2024/numero/3679/pdf?id=828708">señala sobre todo <strong>al tráfico y a las quemas agrícolas</strong></a>. <strong>No cita ningún estudio</strong>, y nosotros no hemos encontrado ninguno que diga cuánto pone cada uno en las partículas finas de Murcia.</p>
-			<details><summary>Ver en tabla</summary><table><thead><tr><th>Hora</th>{months.map((m) => <th>{m.label}</th>)}</tr></thead><tbody>{winter.map((v, h) => <tr><td>{h}:00</td><td>{num(v)} µg/m³</td><td>{num(summer[h] ?? 0)} µg/m³</td></tr>)}</tbody></table></details>
-		</section>
-
-		<section class="block" id="modelo">
-			<h2>Tu app puede decirte que el aire está bien</h2>
-			<p class="lead">En los últimos {both.length} días con ambos datos, la estación de San Basilio, en Murcia, ha medido <strong>{num(avg('station'))} µg/m³</strong> de media. El modelo CAMS estimaba <strong>{num(avg('model'))}</strong>. Si tu app solo usa el modelo, te enseña <strong>un aire más limpio que el que mide la estación</strong>.</p>
-			<figure class="chart">
-				<h3>Partículas finas por día, µg/m³</h3>
-				<ul class="legend strokes"><li style="--k:var(--data)">Medido en la estación de San Basilio</li><li style="--k:var(--context)">Estimado por CAMS</li></ul>
-				<div class="plot" tabindex="0" role="group" aria-label="Medida y modelo por día. Usa las flechas para recorrerlo." data-inset="30" data-tips={JSON.stringify(modelTips)}>
-					{Array.from({ length: pmTop / 25 + 1 }, (_, i) => i * 25).map((v) => <div class:list={['grid', { zero: v === 0 }]} style={`bottom:${(v / pmTop) * 100}%`}><b>{v}</b></div>)}
-					<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={line('model')} stroke="var(--context)" /><path d={line('station')} stroke="var(--data)" /></svg>
-					<div class="cross" hidden></div><output hidden></output>
-				</div>
-				<div class="ends" aria-hidden="true"><span>{dayMonth(pairs[0]?.d ?? '')}</span><span>{dayMonth(pairs.at(-1)?.d ?? '')}</span></div>
-				<p class="note">El modelo calcula una media para una zona de varios kilómetros. La estación mide un punto de la ciudad. Parte de la diferencia viene de ahí.</p>
-				<details><summary>Ver en tabla</summary><table><thead><tr><th>Día</th><th>Estación</th><th>Modelo</th></tr></thead><tbody>{pairs.map((p) => <tr><td>{shortDate(p.d)}</td><td>{p.station ?? 'Sin dato'}</td><td>{p.model ?? 'Sin dato'}</td></tr>)}</tbody></table></details>
-			</figure>
-		</section>
-
 		<section class="block" id="quejarse">
-			<h2>Quéjate, pero por escrito</h2>
-			<p class="lead"><strong>Pueden ignorar un mensaje en redes.</strong> Un <strong>escrito registrado</strong> deja constancia de qué pediste y cuándo. <strong>Aquí lo tienes hecho.</strong> Pon tus datos, preséntalo y guarda el justificante.</p>
+			<h2>Quéjate al Ayuntamiento</h2>
+			<p class="lead">Un tuit lo pueden ignorar, pero un escrito registrado <strong>tiene plazo de respuesta</strong>. Pon tus datos, preséntalo y guarda el justificante.</p>
 			<Complaint />
-			<h3 class="other-ways">Más formas de apretar</h3>
+			<h3 class="other-ways">Si con eso no basta</h3>
 			<ul class="steps plain">
 				<li>
 					<h3>Pide los datos que no publican</h3>
-					<p>Puedes pedir información ambiental a cualquier administración <strong>sin explicar para qué la quieres</strong>. Si te la niegan o no contestan, <strong>puedes recurrir</strong>. Si los tiene el Ayuntamiento, usa el trámite de <a href={FILING.data}>acceso a información pública</a>. El texto está más abajo.</p>
-					<p class="duty"><b>Obliga a</b> contestar <strong>en un mes</strong>, o en dos si es muy compleja. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-13010">Ley 27/2006, artículo 10</a></p>
+					<p>Puedes pedir información ambiental a cualquier administración <strong>sin explicar para qué la quieres</strong>. Si te la niegan o no contestan, puedes recurrir. Si los tiene el Ayuntamiento, usa el trámite de <a href={FILING.data}>acceso a información pública</a>. El texto está más abajo.</p>
+					<p class="duty"><b>Obliga a</b> contestar en un mes, o en dos si es muy compleja. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-13010">Ley 27/2006, artículo 10</a></p>
 				</li>
 				<li>
 					<h3>Denuncia ante la Comisión Europea</h3>
-					<p><strong>Cualquiera puede denunciar</strong> que un país no cumple el derecho europeo. Sirve para fallos generales, como no llevar la directiva a la ley española. <strong>No resuelve casos personales.</strong></p>
+					<p>Cualquiera puede denunciar que un país no cumple el derecho europeo. Sirve para fallos generales, como no llevar la directiva a la ley española. <strong>No resuelve casos personales.</strong></p>
 					<p class="duty"><b>Obliga a</b> acusar recibo. La Comisión decide si abre un caso. <a href="https://commission.europa.eu/about-european-commission/contact/problems-and-complaints/complaints-about-breaches-eu-law-member-states/report-breach-eu-law-eu-country_es">Formulario de denuncia</a></p>
 				</li>
 				<li>
 					<h3>Apoya a una asociación que pueda ir a juicio</h3>
-					<p>Es la vía que puede acabar con <strong>un juez obligándoles a actuar</strong>. La ley abre los tribunales a entidades ambientales sin ánimo de lucro con <strong>al menos dos años de actividad</strong> en la zona.</p>
-					<p class="duty"><b>Obliga a</b> lo que diga la sentencia. En marzo de 2026, una demanda por el plan regional <strong>se perdió</strong>. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-13010">Ley 27/2006, artículos 22 y 23</a></p>
+					<p>Es la vía que puede acabar con <strong>un juez obligándoles a actuar</strong>. La ley abre los tribunales a entidades ambientales sin ánimo de lucro con al menos dos años de actividad en la zona.</p>
+					<p class="duty"><b>Obliga a</b> lo que diga la sentencia. En marzo de 2026, una demanda por el plan regional se perdió. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-13010">Ley 27/2006, artículos 22 y 23</a></p>
 				</li>
 			</ul>
 			<div class="agent" id="agente">
-				<h3>O que lo haga tu agente</h3>
-				<p>Si usas Claude, ChatGPT u otro asistente que pueda abrir páginas, pégale esto. Comprueba los hechos, redacta el escrito y vigila los plazos. <strong>Firmar y enviar lo decides tú.</strong></p>
+				<h3>Si usas ChatGPT o Claude, que te lo prepare</h3>
+				<p>Vale cualquier asistente que pueda abrir páginas. Pégale esto: comprueba los hechos, redacta el escrito y vigila los plazos. <strong>Firmar y enviar lo haces tú.</strong></p>
 				<pre id="letter-agente">{prompt}</pre>
 				<p><button class="copy" type="button" data-copy="agente">Copiar texto</button> <a href="/skill.md">Leer la skill</a></p>
-				<p class="note">Tu asistente verá lo que le escribas. Pon <strong>el DNI y la dirección tú, al final</strong>.</p>
+				<p class="note">Tu asistente verá lo que le escribas. Pon el DNI y la dirección tú, al final.</p>
 			</div>
 			<div class="letters">
 				<h3>Texto para pedir datos</h3>
-				<p class="note">Cambia lo que va entre corchetes. <strong>No nos envías nada</strong>: el texto se copia en tu dispositivo.</p>
+				<p class="note">Cambia lo que va entre corchetes. El texto se copia en tu dispositivo y no se envía a ningún sitio.</p>
 				{LETTERS.filter((l) => l.id === 'datos').map((l) => (
 					<details><summary>{l.title}</summary>
 						<button class="copy" type="button" data-copy={l.id}>Copiar texto</button>
@@ -357,33 +176,7 @@ const modelTips = pairs.map((p) => ({
 <script>
 	import { whereText, yearLabel } from '../lib/format';
 	import { paintCalendar } from '../scripts/calendar';
-
-	const PAGE = 10;
-	const press = (group: NodeListOf<Element>, on: Element) => { for (const b of group) b.setAttribute('aria-pressed', String(b === on)); };
-
-	const body = document.getElementById('log') as HTMLElement;
-	const more = document.getElementById('more') as HTMLButtonElement;
-	const stations = document.querySelectorAll<HTMLElement>('[data-station]');
-	const sorts = document.querySelectorAll<HTMLElement>('[data-sort]');
-	let station = stations[0]?.dataset['station'];
-	let sort = 'd';
-	let all = false;
-	let year = document.querySelector<HTMLElement>('[data-pick-year][aria-pressed=true]')?.dataset['pickYear'] ?? '';
-	function render() {
-		const rows = [...body.querySelectorAll('tr')].sort((a, b) =>
-			(sort === 'v' ? Number(b.dataset['v']) - Number(a.dataset['v']) : 0) || (b.dataset['d'] ?? '').localeCompare(a.dataset['d'] ?? ''));
-		let n = 0;
-		for (const r of rows) r.hidden = r.dataset['s'] !== station || !r.dataset['d']?.startsWith(year) || (++n > PAGE && !all);
-		body.append(...rows);
-		(body.closest('table') as HTMLElement).hidden = n === 0;
-		more.hidden = n <= PAGE;
-		more.textContent = all ? 'Ver menos' : `Ver los ${n} días`;
-	}
-	for (const b of stations) b.addEventListener('click', () => { station = b.dataset['station']; all = false; press(stations, b); render(); });
-	for (const b of sorts) b.addEventListener('click', () => { sort = b.dataset['sort'] ?? 'd'; press(sorts, b); render(); });
-	more.addEventListener('click', () => { all = !all; render(); });
-	document.addEventListener('yearchange', (e) => { year = (e as CustomEvent<{ year: string }>).detail.year; all = false; render(); });
-	render();
+	import { press } from '../scripts/tabs';
 
 	const picks = document.querySelectorAll<HTMLElement>('[data-city]');
 	const right = document.querySelector('.versus [data-side=peer]') as HTMLElement;
@@ -391,30 +184,12 @@ const modelTips = pairs.map((p) => ({
 		const { city = '', over = '', valid = '', mean = '' } = b.dataset;
 		const set = (root: ParentNode, sel: string, text: string) => { (root.querySelector(sel) as HTMLElement).textContent = text; };
 		press(picks, b);
-		set(document, '[data-peer=city]', city);
-		set(document, '[data-peer=over]', over);
 		set(right, '[data-over]', over);
 		set(right, '.where', whereText(city, valid, mean));
 		for (const p of document.querySelectorAll<HTMLElement>('[data-lead]')) p.hidden = p.dataset['lead'] !== city;
 		paintCalendar(right.querySelector('.year') as HTMLElement, JSON.parse(b.dataset['days'] ?? '[]'), yearLabel(city, over, valid));
 		document.dispatchEvent(new CustomEvent('citychange', { detail: { city } }));
 	});
-
-	const months = document.querySelectorAll<HTMLElement>('[data-month]');
-	for (const b of months) b.addEventListener('click', () => {
-		press(months, b);
-		for (const m of months) document.getElementById(`m-${m.dataset['month']}`)?.toggleAttribute('hidden', m !== b);
-	});
-
-	// Says which side of a tab row has more tabs, so the stylesheet can fade that edge.
-	for (const row of document.querySelectorAll<HTMLElement>('.tabs')) {
-		const mark = () => {
-			const rest = row.scrollWidth - row.clientWidth - row.scrollLeft;
-			row.dataset['more'] = [row.scrollLeft > 1 ? 'start' : '', rest > 1 ? 'end' : ''].join(' ').trim();
-		};
-		row.addEventListener('scroll', mark, { passive: true });
-		new ResizeObserver(mark).observe(row);
-	}
 
 	const copied = document.getElementById('copied') as HTMLElement;
 	for (const b of document.querySelectorAll<HTMLElement>('[data-copy]')) b.addEventListener('click', async () => {
@@ -427,38 +202,4 @@ const modelTips = pairs.map((p) => ({
 		b.textContent = copied.textContent = done;
 		setTimeout(() => { b.textContent = 'Copiar texto'; copied.textContent = ''; }, 3000);
 	});
-
-	for (const plot of document.querySelectorAll<HTMLElement>('.plot')) {
-		const tips: { t: string; rows: string[] }[] = JSON.parse(plot.dataset['tips'] ?? '[]');
-		const inset = Number(plot.dataset['inset']);
-		const out = plot.querySelector('output') as HTMLElement;
-		const cross = plot.querySelector<HTMLElement>('.cross');
-		const cols = plot.querySelectorAll<HTMLElement>('.cols > div');
-		let at = tips.length - 1;
-		const show = (i: number) => {
-			at = Math.max(0, Math.min(tips.length - 1, i));
-			const tip = tips[at];
-			if (!tip) return;
-			const head = document.createElement('strong');
-			head.textContent = tip.t;
-			out.replaceChildren(head, ...tip.rows.map((r) => { const s = document.createElement('span'); s.textContent = r; return s; }));
-			out.hidden = false;
-			const x = inset + ((at + 0.5) / tips.length) * (plot.clientWidth - inset);
-			out.style.left = `${Math.max(0, Math.min(plot.clientWidth - out.offsetWidth, x - out.offsetWidth / 2))}px`;
-			if (cross) { cross.hidden = false; cross.style.left = `${x}px`; }
-			cols.forEach((c, k) => { c.toggleAttribute('data-on', k === at); });
-		};
-		const hide = () => { out.hidden = true; if (cross) cross.hidden = true; for (const c of cols) c.removeAttribute('data-on'); };
-		const point = (e: MouseEvent) => show(Math.floor(((e.clientX - plot.getBoundingClientRect().left - inset) / (plot.clientWidth - inset)) * tips.length));
-		plot.addEventListener('pointermove', point);
-		plot.addEventListener('click', point);
-		plot.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
-		document.addEventListener('pointerdown', (e) => { if (!plot.contains(e.target as Node)) hide(); });
-		plot.addEventListener('focus', () => { if (plot.matches(':focus-visible')) show(at); });
-		plot.addEventListener('blur', hide);
-		plot.addEventListener('keydown', (e) => {
-			const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-			if (step) { e.preventDefault(); show(at + step); }
-		});
-	}
 </script>

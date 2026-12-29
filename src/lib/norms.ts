@@ -30,41 +30,41 @@ export const zoneDelay = (today: string) => Math.round((Date.parse(today) - Date
 export function buildNorms(law: Law, today: string): Norm[] {
 	const norms: Norm[] = [{
 		title: 'Zona de bajas emisiones', who: 'Ayuntamiento de Murcia',
-		asks: 'tenerla en marcha **antes de 2023** en los municipios de más de 50.000 habitantes.',
-		fact: `**${num(zoneDelay(today))} días de retraso**. Lo único que hemos encontrado es un proyecto técnico, aprobado el 30 de diciembre de 2025. **Sin ordenanza, sigue siendo papel.**`,
+		asks: 'tenerla en marcha antes de 2023 en los municipios de más de 50.000 habitantes.',
+		fact: `**${num(zoneDelay(today))} días de retraso**. Lo único que he encontrado es un proyecto técnico, aprobado el 30 de diciembre de 2025. Falta la ordenanza.`,
 		but: `Situación comprobada el ${shortDate(CHECKED)}.`,
 		kind: 'broken', status: 'Incumplida', source: 'Ley 7/2021, artículo 14.3', href: 'https://www.boe.es/buscar/act.php?id=BOE-A-2021-8447',
 	}, {
 		title: 'Ni al Defensor del Pueblo le contestaron', who: 'Ayuntamiento de Murcia',
-		asks: 'aprobar la zona de bajas emisiones **«sin más dilaciones ni retrasos»**. Es una recomendación de diciembre de 2024.',
-		fact: 'Murcia fue **uno de los tres ayuntamientos que no enviaron el informe** que se les pidió. En la ficha del Defensor consta **«Sin respuesta»**.',
+		asks: 'aprobar la zona de bajas emisiones «sin más dilaciones ni retrasos». Es una recomendación de diciembre de 2024.',
+		fact: 'Murcia fue **uno de los tres ayuntamientos que no enviaron el informe** que se les pidió. En la ficha del Defensor consta «Sin respuesta».',
 		kind: 'reported', status: 'Sin respuesta', source: 'Defensor del Pueblo, queja 23030386',
 		href: 'https://www.defensordelpueblo.es/resoluciones/declaracion-de-zonas-de-bajas-emisiones-en-murcia/',
 	}];
 	if (law.no2Over.length) norms.push({
 		title: 'Dióxido de nitrógeno (NO₂)', who: 'Comunidad Autónoma y Ayuntamiento',
-		asks: `no pasar de **${NO2_YEAR_NOW} µg/m³** de media al año.`,
-		fact: `La estación de San Basilio, en Murcia, **lo superó en ${list(law.no2Over.map((y) => String(y.year)))}**, con ${list(law.no2Over.map((y) => num(y.mean ?? 0)))} µg/m³.`,
-		but: '**Ahora cumple** ese límite, que es de 2010. El de 2030 baja a la mitad y **esa estación lo supera**.',
+		asks: `no pasar de ${NO2_YEAR_NOW} µg/m³ de media al año.`,
+		fact: `San Basilio **lo superó en ${list(law.no2Over.map((y) => String(y.year)))}**, con ${list(law.no2Over.map((y) => num(y.mean ?? 0)))} µg/m³.`,
+		but: 'Ahora cumple ese límite, que es de 2010. El de 2030 baja a la mitad y esa estación lo supera.',
 		kind: 'over', status: 'Superado', ...RD102,
 	});
 	norms.push({
 		title: 'Ozono', who: 'Comunidad Autónoma',
-		asks: 'no pasar de 120 µg/m³ **más de 25 días al año**, de media en tres años.',
+		asks: 'no pasar de 120 µg/m³ más de 25 días al año, de media en tres años.',
 		fact: 'Varias zonas de la Región lo superaron hasta 2019. **En 2025 lo ha vuelto a superar el Altiplano.**',
-		but: 'Es **un valor objetivo, no un límite**. Entre 2020 y 2024 no se superó, y el dato del Altiplano sale de un solo año.',
+		but: 'Es un valor objetivo, no un límite. Entre 2020 y 2024 no se superó, y el dato del Altiplano sale de un solo año.',
 		kind: 'over', status: 'Superado', source: 'Ministerio, evaluación de 2025', href: `${MINISTRY}/20261217_Informe_evaluacion_calidad_aire_Espana_2025.pdf`,
 	}, {
 		title: 'Partículas PM10', who: 'Comunidad Autónoma',
-		asks: 'no pasar de 50 µg/m³ **más de 35 días al año**.',
-		fact: 'En 2024, Lorca pasó de 50 µg/m³ **47 días** y la estación de San Basilio, en Murcia, **38**. En 2025, Lorca volvió a pasarse, con **38**.',
-		but: 'La ley deja descontar el polvo sahariano. Con ese descuento quedan en 20, 20 y 15 días, y **el límite se cumple**.',
+		asks: 'no pasar de 50 µg/m³ más de 35 días al año.',
+		fact: 'En 2024, Lorca pasó de 50 µg/m³ **47 días** y San Basilio, 38. En 2025, Lorca volvió a pasarse, con 38.',
+		but: 'La ley deja descontar el polvo sahariano. Con ese descuento quedan en 20, 20 y 15 días, y el límite se cumple.',
 		kind: 'reported', status: 'Cumple de milagro', source: 'Ministerio, evaluación de 2024', href: `${MINISTRY}/2026-06-11_Informe_evaluacion_calidad_aire_Espana_2024.pdf`,
 	}, {
 		title: 'Plan de calidad del aire', who: 'Comunidad Autónoma',
-		asks: '**aprobar un plan de mejora** cuando se superan los valores legales.',
-		fact: 'El último que hemos encontrado **acabó en 2018**. El de 2020-2025, que incluía el ozono, **no pasó de borrador**.',
-		but: 'En marzo de 2026, el TSJ de Murcia **dio la razón a la Comunidad**: con los datos que examinó, no estaba obligada a aprobarlo.',
+		asks: 'aprobar un plan de mejora cuando se superan los valores legales.',
+		fact: 'El último que he encontrado **acabó en 2018**. El de 2020-2025, que incluía el ozono, no pasó de borrador.',
+		but: 'En marzo de 2026, el TSJ de Murcia dio la razón a la Comunidad: con los datos que examinó, no estaba obligada a aprobarlo.',
 		kind: 'reported', status: 'Sin plan', source: 'Comentario de la sentencia STSJ MU 639/2026',
 		href: 'https://www.actualidadjuridicaambiental.com/en/jurisprudencia-al-dia-murcia-contaminacion-atmosferica/',
 	});
@@ -75,7 +75,7 @@ export function buildNorms(law: Law, today: string): Norm[] {
 export function buildEurope(year: number, failed: number, total: number): { due: EuropeRule[]; next: EuropeRule[] } {
 	const due: EuropeRule[] = [{
 		when: '11 de diciembre de 2026', title: 'Llevar la nueva directiva a la ley española',
-		text: `Responde el Gobierno de España. A ${shortDate(CHECKED)} **no la hemos encontrado en el BOE**, y el Ministerio la da aún en trámite.`,
+		text: `Responde el Gobierno de España. A ${shortDate(CHECKED)} **no la he encontrado en el BOE**, y el Ministerio la da aún en trámite.`,
 		source: 'Ministerio, consulta del proyecto', href: 'https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/participacion-publica/pp-sgpc-2026-ip-apl-rs-aj.html',
 	}, {
 		when: 'Cuando se supera un límite', title: 'Un plan que lo arregle lo antes posible',
@@ -89,7 +89,7 @@ export function buildEurope(year: number, failed: number, total: number): { due:
 	const next: EuropeRule[] = [];
 	if (failed) next.push({
 		when: `Antes de acabar ${roadmapDeadline(year).slice(0, 4)}`, title: 'Una hoja de ruta para bajar la contaminación',
-		text: `**Es obligatoria** si una zona supera en ${year} los valores de 2030. La estación de San Basilio, en Murcia, **supera ${failed} de los ${total}** que miramos, con datos provisionales.`,
+		text: `**Es obligatoria** si una zona supera en ${year} los valores de 2030. San Basilio supera ${failed} de los ${total} comparados, con datos provisionales.`,
 		source: `${DIRECTIVE.source}, artículo 19.4`, href: DIRECTIVE.href,
 	});
 	next.push({
