@@ -1,0 +1,33 @@
+{
+  "name": "aire-wurcia",
+  "license": "MIT",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "data": "bun scripts/fetch-data.ts",
+    "cities": "bun scripts/fetch-cities.ts",
+    "font": "./scripts/fetch-font.sh",
+    "pages": "./scripts/fetch-font.sh && ./scripts/latest-data.sh && bun run build",
+    "dev": "astro dev",
+    "build": "astro build && bun scripts/headers.ts",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "9.1.7",
+    "@crstian/aurora-ui": "0.1.0",
+    "@fontsource-variable/inter": "6.0.1",
+    "astro": "7.5.4",
+    "svelte": "5.63.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "24.19.5",
+    "hyparquet": "1.35.3",
+    "svelte-check": "4.8.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

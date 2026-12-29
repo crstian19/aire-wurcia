@@ -1,0 +1,205 @@
+---
+import Share from '../components/Share.astro';
+import Lungs from '../components/Lungs.astro';
+import Calendar from '../components/Calendar.astro';
+import YearTabs from '../components/YearTabs.astro';
+import Complaint from '../components/Complaint.astro';
+import CityLungs from '../components/CityLungs.astro';
+import DelayCount from '../components/DelayCount.svelte';
+import ZoneTimeline from '../components/ZoneTimeline.svelte';
+import cities from '../data/cities.json';
+import data from '../data/air.json';
+import Layout from '../layouts/Layout.astro';
+import { LETTERS } from '../lib/letters';
+import { buildNorms, zoneDelay } from '../lib/norms';
+import { shareText } from '../lib/share';
+import { FILING } from '../lib/filing';
+import { measuredMean } from '../lib/dust';
+import { lungDays, yearFacts } from '../lib/years';
+import { bold, num, whereText, yearLabel } from '../lib/format';
+
+// `year` is the one running today; `annualYear`, the last one with enough days for a yearly limit.
+const { year, annualYear } = data;
+const [reference] = data.stations;
+const refId = reference?.id ?? '';
+const prompt = `Lee ${new URL('/skill.md', Astro.site)} y ayúdame a presentar una queja por el aire de Murcia.`;
+
+const second = data.stations.find((s) => s.town === 'Murcia' && s.id !== refId);
+const overAt = (y: (typeof data.years)[number], id: string) => (id === refId ? y.over : y.others.find((o) => o.id === id)?.over ?? 0);
+const views = data.years.map((y) => ({ ...y, ...yearFacts(y), now: y.year === year }));
+const lungs = data.years.map((y) => ({ year: y.year, over: y.over, ...lungDays(data.years, y.year) }));
+const annual = data.years.find((y) => y.year === annualYear) ?? data.years[0];
+const dayWord = (n: number) => (n === 1 ? 'día' : 'días');
+const people = (city: string) => num(Math.round((cities.population[city as 'Murcia'] ?? 0) / 1000));
+const all = cities.ranking.map((r) => {
+	const calendar = cities.calendars[r.city as 'Murcia'];
+	return { ...r, calendar, mean: num(measuredMean(calendar) ?? 0, 1) };
+});
+const home = all.find((c) => c.city === cities.home) as (typeof all)[number];
+const peer = all.find((c) => c.city === cities.peer) as (typeof all)[number];
+const peers = [peer, ...all.filter((c) => c !== home && c !== peer)];
+const SCALE = [['clean', 'Dentro de la guía de la OMS'], ['mid', 'Medio, más de 15 µg/m³'], ['high', 'Alto, más de 25'], ['worst', 'Muy alto, más de 37,5'], ['empty', 'Sin datos suficientes']] as const;
+const share = shareText(annualYear, annual?.over ?? 0);
+const today = data.lastHour.slice(0, 10);
+const delay = zoneDelay(today);
+const norms = buildNorms(data.law, data.lastHour.slice(0, 10));
+---
+<Layout title="Murcia respira aire insalubre · aire.wurcia" description={`${annual?.over} de ${annual?.measured} días de ${annualYear} por encima de la guía de la OMS, y las normas que no se cumplen.`}>
+	<div class="frame">
+		<section class="hero">
+			<h1><span>Murcia respira</span><span>aire insalubre.</span></h1>
+			<p class="lead">La OMS admite <a href="https://www.who.int/news-room/questions-and-answers/item/who-global-air-quality-guidelines">3 o 4 días al año</a> por encima de su guía de partículas finas. La estación de San Basilio, en Murcia, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{y.over}</strong> en {y.year}</span>)}.</p>
+			<YearTabs years={data.years} class="center" />
+			<ul class="figures">
+				<li>{views.map((y, i) => (
+					<div data-year-view={y.year} hidden={i !== 0}><strong>{y.over} <small>{dayWord(y.over)}</small></strong><span>de aire insalubre en {y.year}{y.measured ? `, de ${y.measured} ${y.measured === 1 ? 'medido' : 'medidos'}` : ', que acaba de empezar'}.{y.before && <> En {y.before.year} fueron {y.before.over}</>}</span></div>
+				))}</li>
+				<li><strong>{num(delay)} <small>días</small></strong><span>sin la zona de bajas emisiones que exige la ley</span></li>
+				<li><strong>201 <small>muertes</small></strong><span>al año que se evitarían con partículas finas dentro de la guía, según ISGlobal</span></li>
+			</ul>
+			{views.map((y, i) => <div data-year-view={y.year} hidden={i !== 0}><Calendar class="big" year={y.year} values={y.values} label={`${y.year}: ${y.over} días por encima de la guía de la OMS, ${y.measured - y.over} dentro y ${y.values.length - y.measured} sin datos suficientes`} /></div>)}
+			<ul class="legend center scale">{SCALE.map(([k, t]) => <li class={`dot ${k}`}>{t}</li>)}</ul>
+			<p class="note center">Cada punto es un día en la estación de San Basilio. La otra que hay en la ciudad, {second?.name}, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} {overAt(y, second?.id ?? '')} {dayWord(overAt(y, second?.id ?? ''))} insalubres en {y.year}</span>)}. <a href="/datos/">Ver todos los datos</a></p>
+			<p class="act"><a href="#quejarse">Quéjate al Ayuntamiento</a></p>
+			<p class="after">El escrito ya está hecho, solo tienes que poner tus datos y presentarlo.</p>
+			<Share class="center" title="Compártelo" text={share} />
+		</section>
+
+		<section class="block" id="salud">
+			<Lungs years={lungs} />
+			<p class="lead">ISGlobal calcula que en la ciudad de Murcia se evitarían <a href="https://isglobalranking.org/city/murcia/"><strong>201 muertes al año</strong></a> si las partículas finas cumplieran la guía de la OMS. Con el NO₂ son 59.</p>
+			<p class="note">Es una estimación con datos de 2015, no un recuento de fallecidos. Las dos cifras no se deben sumar.</p>
+			<ul class="harm">
+				<li><h3>Cáncer</h3><p>La agencia del cáncer de la OMS clasifica las partículas del aire en el grupo 1, el de lo que <strong>se sabe que causa cáncer</strong> en las personas.</p><p class="src"><a href="https://www.iarc.who.int/wp-content/uploads/2018/07/pr221_E.pdf">IARC, 2013</a></p></li>
+				<li><h3>Corazón y cerebro</h3><p><strong>El 68 % de las muertes prematuras</strong> que la OMS atribuye al aire contaminado en el mundo son por cardiopatías e ictus.</p><p class="src"><a href="https://www.who.int/es/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health">OMS, datos de 2019</a></p></li>
+				<li><h3>Pulmones</h3><p>En 2015, la Arrixaca atendió <strong>12.354 urgencias infantiles</strong> por problemas respiratorios. A más NO₂ y más ozono, más probable era que acabaran en ingreso.</p><p class="src"><a href="https://www.analesdepediatria.org/es-urban-air-pollution-hospital-admissions-articulo-S2341287920301204">Anales de Pediatría, 2020</a></p></li>
+			</ul>
+			<p class="lead">La Comunidad registra cada visita a urgencias, pero <a href="https://sms.carm.es/ricsmur/bitstream/handle/123456789/20384/Informe_CMBD_urgencias_2024_v4.pdf">solo he encontrado publicados los totales por año</a>. Con eso no se puede comprobar qué pasa en los hospitales cuando sube la contaminación.</p>
+		</section>
+
+		<section class="block" id="ciudades">
+			<h2>{peers.map((c) => <span data-lead={c.city} hidden={c !== peer}>{c === peer
+				? `${c.city} tiene casi los mismos habitantes y ${home.over - c.over} días malos menos`
+				: `${c.city} tuvo ${home.over - c.over} días malos menos que ${home.city}`}</span>)}</h2>
+			{peers.map((c) => (
+				<p class="lead" data-lead={c.city} hidden={c !== peer}>En {cities.year}, la peor estación de {c.city} pasó de la guía de la OMS <strong>{c.over} días</strong>, y la de {home.city}, {home.over}. {c.city} tiene {people(c.city)}.000 habitantes y {home.city}, {people(home.city)}.000.</p>
+			))}
+			<div class="tabs" role="group" aria-label="Ciudad con la que comparar">
+				{peers.map((c) => <button type="button" data-city={c.city} data-over={c.over} data-valid={c.validDays} data-mean={c.mean} data-days={JSON.stringify(c.calendar)} aria-pressed={c === peer ? 'true' : 'false'}>{c.city} <span>{c.over}</span></button>)}
+			</div>
+			<CityLungs home={home.city} peer={peer.city} calendars={cities.calendars} year={cities.year} />
+			<div class="versus">
+				{[home, peer].map((s) => (
+					<figure data-side={s === peer ? 'peer' : 'home'}>
+						<figcaption><strong><span data-over>{s.over}</span> <small>días</small></strong> <span class="where">{whereText(s.city, s.validDays, s.mean)}</span></figcaption>
+						<Calendar year={cities.year} values={s.calendar} label={yearLabel(s.city, s.over, s.validDays)} />
+					</figure>
+				))}
+			</div>
+			<ul class="legend scale">{SCALE.map(([k, t]) => <li class={`dot ${k}`}>{t}</li>)}</ul>
+			<h3 class="sub">Y es la peor de las {cities.ranking.length} ciudades de su tamaño con datos</h3>
+			<ul class="limits cities">
+				{cities.ranking.map((c) => (
+					<li class:list={{ ok: c.city !== home.city }}>
+						<span>{c.city}</span>
+						<span class="bar" aria-hidden="true"><i style={`width:${(c.over / home.over) * 100}%`} /></span>
+						<b>{c.over} días</b><small>de {c.validDays}</small>
+					</li>
+				))}
+			</ul>
+			<p class="note">Días de {cities.year} por encima de la guía de la OMS para partículas finas, en la peor estación de cada ciudad. El polvo de cada pulmón es proporcional a su media del año, y el más marcado es el de los días malos. Es una ilustración, como la de arriba. {second?.name}, la otra estación de Murcia, pasó <strong>{cities.other?.over} días</strong>. Datos validados de la Agencia Europea de Medio Ambiente, ciudades de 300.000 a 750.000 habitantes. <a href="/metodo#ciudades">Cómo están comparadas</a>.</p>
+		</section>
+
+		<section class="block" id="zbe">
+			<h2 class="delay"><strong><DelayCount days={delay} client:visible={{ rootMargin: '400px' }} /> <small>días</small></strong> <span>sin zona de bajas emisiones</span></h2>
+			<p class="lead">Hay dinero europeo, lo ha votado el Pleno, lo ha pedido el Defensor del Pueblo y existe un proyecto técnico, pero <strong>no he encontrado ninguna ordenanza</strong>.</p>
+			<ZoneTimeline today={today} />
+		</section>
+
+		<section class="block" id="normas">
+			<h2>Las normas que se saltan</h2>
+			<p class="lead">Lo que dice la ley y lo que ha hecho cada administración, con el enlace para que lo compruebes.</p>
+			<ol class="norms">
+				{norms.map((n) => (
+					<li>
+						<div class="what"><h3>{n.title}</h3><p class="who">Responde: {n.who}</p></div>
+						<div class="facts"><p><b>Exige</b> <Fragment set:html={bold(n.asks)} /></p><p><b>Pasa</b> <Fragment set:html={bold(n.fact)} /></p>{n.but && <p class="but" set:html={bold(n.but)} />}<p class="src"><a href={n.href}>{n.source}</a></p></div>
+						<p class:list={['status', n.kind]}>{n.status}</p>
+					</li>
+				))}
+			</ol>
+		</section>
+
+		<section class="block" id="quejarse">
+			<h2>Quéjate al Ayuntamiento</h2>
+			<p class="lead">Un tuit lo pueden ignorar, pero un escrito registrado <strong>tiene plazo de respuesta</strong>. Pon tus datos, preséntalo y guarda el justificante.</p>
+			<Complaint />
+			<h3 class="other-ways">Si con eso no basta</h3>
+			<ul class="steps plain">
+				<li>
+					<h3>Pide los datos que no publican</h3>
+					<p>Puedes pedir información ambiental a cualquier administración <strong>sin explicar para qué la quieres</strong>. Si te la niegan o no contestan, puedes recurrir. Si los tiene el Ayuntamiento, usa el trámite de <a href={FILING.data}>acceso a información pública</a>. El texto está más abajo.</p>
+					<p class="duty"><b>Obliga a</b> contestar en un mes, o en dos si es muy compleja. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-13010">Ley 27/2006, artículo 10</a></p>
+				</li>
+				<li>
+					<h3>Denuncia ante la Comisión Europea</h3>
+					<p>Cualquiera puede denunciar que un país no cumple el derecho europeo. Sirve para fallos generales, como no llevar la directiva a la ley española. <strong>No resuelve casos personales.</strong></p>
+					<p class="duty"><b>Obliga a</b> acusar recibo. La Comisión decide si abre un caso. <a href="https://commission.europa.eu/about-european-commission/contact/problems-and-complaints/complaints-about-breaches-eu-law-member-states/report-breach-eu-law-eu-country_es">Formulario de denuncia</a></p>
+				</li>
+				<li>
+					<h3>Apoya a una asociación que pueda ir a juicio</h3>
+					<p>Es la vía que puede acabar con <strong>un juez obligándoles a actuar</strong>. La ley abre los tribunales a entidades ambientales sin ánimo de lucro con al menos dos años de actividad en la zona.</p>
+					<p class="duty"><b>Obliga a</b> lo que diga la sentencia. En marzo de 2026, una demanda por el plan regional se perdió. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2006-13010">Ley 27/2006, artículos 22 y 23</a></p>
+				</li>
+			</ul>
+			<div class="agent" id="agente">
+				<h3>Si usas ChatGPT o Claude, que te lo prepare</h3>
+				<p>Vale cualquier asistente que pueda abrir páginas. Pégale esto: comprueba los hechos, redacta el escrito y vigila los plazos. <strong>Firmar y enviar lo haces tú.</strong></p>
+				<pre id="letter-agente">{prompt}</pre>
+				<p><button class="copy" type="button" data-copy="agente">Copiar texto</button> <a href="/skill.md">Leer la skill</a></p>
+				<p class="note">Tu asistente verá lo que le escribas. Pon el DNI y la dirección tú, al final.</p>
+			</div>
+			<div class="letters">
+				<h3>Texto para pedir datos</h3>
+				<p class="note">Cambia lo que va entre corchetes. El texto se copia en tu dispositivo y no se envía a ningún sitio.</p>
+				{LETTERS.filter((l) => l.id === 'datos').map((l) => (
+					<details><summary>{l.title}</summary>
+						<button class="copy" type="button" data-copy={l.id}>Copiar texto</button>
+						<pre id={`letter-${l.id}`} tabindex="0" role="region" aria-label={l.title}>{l.body}</pre>
+					</details>
+				))}
+				<p class="sr" role="status" id="copied"></p>
+			</div>
+		</section>
+	</div>
+</Layout>
+<script>
+	import { whereText, yearLabel } from '../lib/format';
+	import { paintCalendar } from '../scripts/calendar';
+	import { press } from '../scripts/tabs';
+
+	const picks = document.querySelectorAll<HTMLElement>('[data-city]');
+	const right = document.querySelector('.versus [data-side=peer]') as HTMLElement;
+	for (const b of picks) b.addEventListener('click', () => {
+		const { city = '', over = '', valid = '', mean = '' } = b.dataset;
+		const set = (root: ParentNode, sel: string, text: string) => { (root.querySelector(sel) as HTMLElement).textContent = text; };
+		press(picks, b);
+		set(right, '[data-over]', over);
+		set(right, '.where', whereText(city, valid, mean));
+		for (const p of document.querySelectorAll<HTMLElement>('[data-lead]')) p.hidden = p.dataset['lead'] !== city;
+		paintCalendar(right.querySelector('.year') as HTMLElement, JSON.parse(b.dataset['days'] ?? '[]'), yearLabel(city, over, valid));
+		document.dispatchEvent(new CustomEvent('citychange', { detail: { city } }));
+	});
+
+	const copied = document.getElementById('copied') as HTMLElement;
+	for (const b of document.querySelectorAll<HTMLElement>('[data-copy]')) b.addEventListener('click', async () => {
+		const letter = document.getElementById(`letter-${b.dataset['copy']}`) as HTMLElement;
+		let done = 'Copiado';
+		try { await navigator.clipboard.writeText(letter.textContent ?? ''); } catch {
+			getSelection()?.selectAllChildren(letter);
+			done = 'Texto seleccionado: cópialo a mano';
+		}
+		b.textContent = copied.textContent = done;
+		setTimeout(() => { b.textContent = 'Copiar texto'; copied.textContent = ''; }, 3000);
+	});
+</script>

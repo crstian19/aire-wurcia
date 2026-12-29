@@ -1,0 +1,78 @@
+---
+import { WHO_PM25_DAY } from '../lib/air';
+
+interface Props { years: { year: number; over: number; days: { d: string; v: number | null }[]; span: string }[] }
+const { years } = Astro.props;
+const views = years.map((y) => ({ ...y, bad: y.days.filter((d) => (d.v ?? 0) > WHO_PM25_DAY).length }));
+const [first] = views;
+const lastMonth = first && new Date(`${first.days.at(-1)?.d}T12:00Z`).toLocaleDateString('es', { month: 'long', timeZone: 'UTC' });
+---
+<div class="lungs" data-years={JSON.stringify(views)} data-limit={WHO_PM25_DAY} data-src="/lungs.bin">
+	<div class="stage">
+		<div class="turn" role="group" tabindex="0" aria-label={"Pulmones. Usa las flechas para girarlos; también puedes arrastrar."}>
+			<canvas role="img" aria-label={`Unos pulmones que se forman con el polvo de cada día ${first?.span}. Lo más oscuro es de los ${first?.bad} días que pasaron de la guía de la OMS.`}></canvas>
+		</div>
+		<div class="over">
+			<h2>Un año de aire en Murcia</h2>
+			<p class="tally" aria-hidden="true"><strong><span data-count>{first?.bad}</span> <small>días</small></strong><span>insalubres <span data-span>{first?.span}</span>, hasta <span data-month-name>{lastMonth}</span></span></p>
+		</div>
+		<p class="note">Cada día suelta tanto polvo como partículas finas midió San Basilio. El más marcado es el de los días insalubres. Es una ilustración: no dice cuánto se queda en un pulmón. Anatomía: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a>, © DBCLS, CC BY 4.0, con ramas finas añadidas.</p>
+		<p class="hint" hidden>Arrastra para girarlo</p>
+	</div>
+</div>
+
+<style>
+	/* A container: the canvas picks its layout by the width of the stage, and the text has to pick the same one. */
+	.lungs { container-type: inline-size; height: 340svh; margin-bottom: 44px; }
+	.stage { position: sticky; top: 0; height: 100svh; }
+	.turn { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; }
+	.turn.dragging { cursor: grabbing; }
+	.turn:focus-visible { outline: 2px solid var(--red); outline-offset: -4px; }
+	.lungs.still .turn { cursor: default; }
+	canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+	.over { position: absolute; inset: 9svh auto auto 0; max-width: 320px; }
+	h2 { font-size: clamp(40px, 5.4vw, 72px); line-height: .98; }
+	.tally { margin-top: 32px; font-size: 16px; }
+	.tally strong { display: block; color: var(--red); font: 800 clamp(64px, 8vw, 112px)/.95 var(--display); letter-spacing: -.05em; white-space: nowrap; }
+	.tally small { margin-left: -.1em; font-size: .38em; letter-spacing: -.03em; }
+	.note { position: absolute; bottom: 5svh; left: 0; max-width: 270px; }
+	.hint { position: absolute; right: 24px; bottom: 5svh; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font-size: 12px; pointer-events: none; }
+	@container (width <= 720px) {
+		.over { inset: 3svh 0 auto; max-width: none; }
+		h2 { font-size: clamp(30px, 10.6cqw, 40px); }
+		.tally { display: flex; align-items: end; gap: 14px; margin-top: 10px; }
+		.tally strong { font-size: 60px; }
+		.note { bottom: 1svh; max-width: none; margin: 0; font-size: 12px; }
+		.hint { right: 0; bottom: calc(1svh + 112px); }
+	}
+	/* Short and wide, as on a phone held sideways: the text column has to fit above the note. */
+	@media (height <= 500px) {
+		@container (width > 720px) {
+			.over { top: 3svh; }
+			/* On two lines, so the calendar the canvas draws on the right stays clear of it. */
+			h2 { max-width: 220px; font-size: 40px; }
+			.tally { margin-top: 8px; }
+			.tally strong { font-size: 60px; }
+			.note { bottom: 1svh; margin: 0; font-size: 12px; }
+			.hint { bottom: 1svh; }
+		}
+	}
+	@media (prefers-reduced-motion: reduce) { .lungs { height: auto; } .stage { position: relative; height: min(100svh, 860px); } }
+	.lungs.quiet { height: auto; }
+	.quiet .stage { position: relative; height: min(100svh, 860px); }
+	.lungs.nodata, .nodata .stage { height: auto; }
+	.nodata .stage, .nodata .over { position: static; }
+	.nodata .turn, .nodata .note { display: none; }
+	@media (scripting: none) { .lungs, .stage { height: auto; } .stage { position: static; } .over, .note { position: static; } canvas { display: none; } }
+</style>
+
+<script>
+	import { mountLungs } from '../scripts/lungs';
+	const el = document.querySelector<HTMLElement>('.lungs');
+	// The dust weighs 350 kB: fetch it when the reader gets close.
+	if (el) new IntersectionObserver(([entry], io) => {
+		if (!entry?.isIntersecting) return;
+		io.disconnect();
+		mountLungs(el);
+	}, { rootMargin: '120% 0px' }).observe(el);
+</script>
