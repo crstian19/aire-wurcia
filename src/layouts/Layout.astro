@@ -32,7 +32,8 @@ const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.las
 		<a class="skip" href="#content">Saltar al contenido</a>
 		<header class="side frame">
 			<a class="brand" href="/"><img src="/icon.svg" width="30" height="30" alt="" />aire.wurcia</a>
-			<nav aria-label="Secciones">
+			<button class="menu" type="button" aria-expanded="false" aria-controls="sections">Secciones</button>
+			<nav id="sections" aria-label="Secciones">
 				<p>El aire</p>
 				<ul>{links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
 				<p>Proyecto</p>
@@ -47,5 +48,6 @@ const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.las
 				<p>Mediciones: red de vigilancia de la Región de Murcia, directamente o a través de la Agencia Europea de Medio Ambiente. Modelo: Copernicus CAMS, a través de Open-Meteo. <a href="/metodo/">Método y fuentes</a></p>
 			</div>
 		</footer>
+		<script>import '../scripts/menu';</script>
 	</body>
 </html>
