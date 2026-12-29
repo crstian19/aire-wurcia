@@ -61,6 +61,16 @@ export function pickGrains(total: number, count: number, seed = GRAIN_SEED): Uin
 	return pool.slice(0, keep).sort();
 }
 
+/** The anatomy with only `count` grains: a uniform sample that keeps the order from windpipe to tips. */
+export function sampleAnatomy(rest: Int16Array, count: number): Int16Array {
+	const total = Math.floor(rest.length / 3);
+	if (count >= total) return rest;
+	const picks = pickGrains(total, count);
+	const out = new Int16Array(picks.length * 3);
+	picks.forEach((i, k) => out.set(rest.subarray(i * 3, i * 3 + 3), k * 3));
+	return out;
+}
+
 /** Marks each grain 1 when the day it falls on went over `limit`, with the same day share as the scene. */
 export function badGrains(values: (number | null)[], total: number, limit: number): Uint8Array {
 	const days = shareGrains(values, total);

@@ -402,6 +402,16 @@ const modelTips = pairs.map((p) => ({
 		for (const m of months) document.getElementById(`m-${m.dataset['month']}`)?.toggleAttribute('hidden', m !== b);
 	});
 
+	// Says which side of a tab row has more tabs, so the stylesheet can fade that edge.
+	for (const row of document.querySelectorAll<HTMLElement>('.tabs')) {
+		const mark = () => {
+			const rest = row.scrollWidth - row.clientWidth - row.scrollLeft;
+			row.dataset['more'] = [row.scrollLeft > 1 ? 'start' : '', rest > 1 ? 'end' : ''].join(' ').trim();
+		};
+		row.addEventListener('scroll', mark, { passive: true });
+		new ResizeObserver(mark).observe(row);
+	}
+
 	const copied = document.getElementById('copied') as HTMLElement;
 	for (const b of document.querySelectorAll<HTMLElement>('[data-copy]')) b.addEventListener('click', async () => {
 		const letter = document.getElementById(`letter-${b.dataset['copy']}`) as HTMLElement;
@@ -435,8 +445,11 @@ const modelTips = pairs.map((p) => ({
 			cols.forEach((c, k) => { c.toggleAttribute('data-on', k === at); });
 		};
 		const hide = () => { out.hidden = true; if (cross) cross.hidden = true; for (const c of cols) c.removeAttribute('data-on'); };
-		plot.addEventListener('pointermove', (e) => show(Math.floor(((e.clientX - plot.getBoundingClientRect().left - inset) / (plot.clientWidth - inset)) * tips.length)));
-		plot.addEventListener('pointerleave', hide);
+		const point = (e: MouseEvent) => show(Math.floor(((e.clientX - plot.getBoundingClientRect().left - inset) / (plot.clientWidth - inset)) * tips.length));
+		plot.addEventListener('pointermove', point);
+		plot.addEventListener('click', point);
+		plot.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
+		document.addEventListener('pointerdown', (e) => { if (!plot.contains(e.target as Node)) hide(); });
 		plot.addEventListener('focus', () => { if (plot.matches(':focus-visible')) show(at); });
 		plot.addEventListener('blur', hide);
 		plot.addEventListener('keydown', (e) => {

@@ -31,6 +31,7 @@ const sides = [{ role: 'home', city: home }, { role: 'peer', city: peer }] as co
 	figcaption { font: 700 clamp(20px, 2.6vw, 32px)/1.1 var(--display); letter-spacing: -.03em; text-align: center; overflow-wrap: anywhere; }
 	.hint { margin-top: 10px; color: var(--muted); font-size: 13px; text-align: center; }
 	.still + .hint { display: none; }
+	.city-lungs.nodata, .nodata + .hint { display: none; }
 	@media (scripting: none) { .city-lungs, .hint { display: none; } }
 </style>
 

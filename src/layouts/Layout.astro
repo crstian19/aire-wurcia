@@ -1,7 +1,7 @@
 ---
-import ThemeKey from '../components/ThemeKey.svelte';
 import '@fontsource-variable/inter/index.css';
 import display from '../assets/fonts/CabinetGrotesk-Variable.woff2?url';
+import text from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import data from '../data/air.json';
 import { localHour } from '../lib/air';
@@ -25,10 +25,8 @@ const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.las
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
-		<script is:inline>
-			try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
-		</script>
 		<link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={text} as="font" type="font/woff2" crossorigin />
 </head>
 	<body>
 		<a class="skip" href="#content">Saltar al contenido</a>
@@ -40,7 +38,6 @@ const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.las
 				<p>Proyecto</p>
 				<ul><li><a href="/metodo/" aria-current={home ? undefined : 'page'}>Método y fuentes</a></li></ul>
 			</nav>
-			<div class="theme"><ThemeKey client:only="svelte" /></div>
 			<p class="updated">Datos hasta el {updated}</p>
 		</header>
 		<main id="content"><slot /></main>

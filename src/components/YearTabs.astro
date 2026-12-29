@@ -11,8 +11,11 @@ const { years, class: extra } = Astro.props;
 	const buttons = document.querySelectorAll<HTMLElement>('[data-pick-year]');
 	for (const b of buttons) b.addEventListener('click', () => {
 		const year = b.dataset['pickYear'];
+		// The text above can gain or lose a line with the year: the tapped tab must stay under the finger.
+		const top = b.getBoundingClientRect().top;
 		for (const other of buttons) other.setAttribute('aria-pressed', String(other.dataset['pickYear'] === year));
 		for (const el of document.querySelectorAll<HTMLElement>('[data-year-view]')) el.hidden = el.dataset['yearView'] !== year;
 		document.dispatchEvent(new CustomEvent('yearchange', { detail: { year } }));
+		scrollBy({ top: b.getBoundingClientRect().top - top, behavior: 'instant' });
 	});
 </script>

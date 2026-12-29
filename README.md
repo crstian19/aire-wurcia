@@ -63,6 +63,10 @@ The job does not commit the data it fetches. The copy in the repository only has
 
 The rules are in `src/lib/air.ts`, with tests. The site explains them in Spanish at `/metodo/`.
 
+## The 3D lungs on slow devices
+
+`src/lib/quality.ts` picks 60,000, 30,000 or 15,000 grains from what the browser says about the device. Phones start at 30,000. If the frames stay slow, it steps down, and in the end it leaves the lungs still. Every level keeps the dust in proportion to the measurements. With data saver on, the 3D file is not downloaded.
+
 ## Edit the legal content
 
 Nobody updates this part automatically, and a wrong claim here does the most harm. The daily job sends a reminder for every 30 days without a review.
@@ -81,7 +85,7 @@ The complaint form runs in the browser. It sends nothing and stores nothing. Kee
 - The daily job is ready but switched off: see [The daily update](#the-daily-update).
 - A lawyer has not reviewed the letters.
 - Nobody has tested the filing steps with a real login.
-- It has only been tested in Chromium. Real phones, Safari, Firefox and screen readers are missing.
+- It has only been tested in desktop builds of the browser engines, some at phone sizes. Real phones and screen readers are missing.
 
 ## Licences
 

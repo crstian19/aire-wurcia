@@ -30,15 +30,19 @@ export function mountCalendar(el: HTMLElement) {
 		out.style.left = `${Math.max(0, Math.min(box.width - out.offsetWidth, d.left - box.left + d.width / 2 - out.offsetWidth / 2))}px`;
 		out.style.top = `${d.top - box.top - out.offsetHeight - 8}px`;
 	};
-	el.addEventListener('pointermove', (e) => {
+	const point = (e: MouseEvent) => {
 		// The nearest dot, so the gaps between them do not flicker.
 		const grid = (el.querySelector('.calendar') as HTMLElement).getBoundingClientRect();
 		const weeks = Number(el.style.getPropertyValue('--weeks')), first = Number(el.style.getPropertyValue('--first')) - 1;
 		const col = Math.floor(((e.clientX - grid.left) / grid.width) * weeks), row = Math.floor(((e.clientY - grid.top) / grid.height) * 7);
 		const i = col * 7 + row - first;
 		if (col < 0 || col >= weeks || row < 0 || row > 6 || i < 0 || i >= dots.length) hide(); else show(i);
-	});
-	el.addEventListener('pointerleave', hide);
+	};
+	el.addEventListener('pointermove', point);
+	// A tap moves no pointer, and a finger "leaves" as soon as it lifts: keep the tooltip until a tap elsewhere.
+	el.addEventListener('click', point);
+	el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
+	document.addEventListener('pointerdown', (e) => { if (!el.contains(e.target as Node)) hide(); });
 	el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(at); });
 	el.addEventListener('blur', hide);
 	el.addEventListener('keydown', (e) => {

@@ -33,4 +33,6 @@ const { weeks, months } = monthColumns(start, total);
 	.calendar :first-child { grid-row-start: var(--first); }
 	output { position: absolute; z-index: 2; padding: 7px 11px; border-radius: 7px; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 1.45; text-align: left; white-space: nowrap; pointer-events: none; }
 	@media (width <= 760px) { .year { --gap: 2px; column-gap: 5px; } .months, .week { font-size: 10px; } }
+	/* 53 weeks on a small phone: the dots need the room more than the gaps do. */
+	@media (width <= 430px) { .year, :global(.versus) .year { --gap: 1px; } .months { font-size: 9px; } }
 </style>

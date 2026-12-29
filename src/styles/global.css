@@ -6,25 +6,23 @@
 }
 
 :root {
-	color-scheme: light dark;
-	--ink: light-dark(#19191b, #f1efeb);
-	--muted: light-dark(#656569, #a5a19b);
-	--line: light-dark(#e6e5e4, #2f2d2a);
-	--edge: light-dark(#c9c6c0, #4e4a44);
-	--red: light-dark(#c32a21, #ff7b6e);
-	--data: light-dark(#c9201f, #d63429);
-	--dust: light-dark(#d29a12, #bd9420);
-	--context: light-dark(#b3afab, #6d6862);
-	--paper: light-dark(#fff, #0e0d0c);
-	--raised: light-dark(#f6f6f5, #161413);
-	--pressed: light-dark(#f4f4f3, #2a2825);
+	color-scheme: light;
+	--ink: #19191b;
+	--muted: #656569;
+	--line: #e6e5e4;
+	--edge: #c9c6c0;
+	--red: #c32a21;
+	--data: #c9201f;
+	--dust: #d29a12;
+	--context: #b3afab;
+	--paper: #fff;
+	--raised: #f6f6f5;
+	--pressed: #f4f4f3;
 	/* Cabinet Grotesk has no µ or ₂: Inter covers them. */
 	--display: 'Cabinet Grotesk', 'Inter Variable', system-ui, sans-serif;
 	--sans: 'Inter Variable', Arial, sans-serif;
 	--ease: cubic-bezier(.23, 1, .32, 1);
 }
-[data-theme='light'] { color-scheme: light; }
-[data-theme='dark'] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
@@ -56,16 +54,15 @@ section.block { margin-top: 88px; padding-top: 44px; border-top: 1px solid var(-
 .side nav a[aria-current] { font-weight: 600; }
 .side nav p { padding: 0 10px 6px; color: var(--muted); font-size: 13px; }
 .side nav ul { margin-bottom: 20px; }
-.theme { min-height: 44px; padding: 0 10px; }
 .updated { padding: 4px 10px 0; color: var(--muted); font-size: 13px; }
 @media (width >= 1180px) {
 	body { padding-left: 240px; }
 	.side { position: fixed; inset: 0 auto 0 0; width: 240px; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0; padding: 26px 12px 20px; border-right: 1px solid var(--line); overflow-y: auto; }
 	.side .brand { margin: 0 10px 28px; }
-	.side .theme { margin-top: auto; }
+	.side .updated { margin-top: auto; }
 	main { padding-top: 40px; }
 }
-@media (width < 1180px) { .side nav, .side .updated { display: none; } }
+@media (width < 1180px) { .side nav, .side .updated { display: none; } .side .brand { min-height: 44px; } }
 
 /* Hero */
 .hero { padding: 26px 0 60px; text-align: center; }
@@ -95,7 +92,7 @@ section.block { margin-top: 88px; padding-top: 44px; border-top: 1px solid var(-
 
 /* The call to action */
 .act { margin-top: 48px; }
-.act a { display: inline-block; color: var(--red); font: 800 clamp(36px, 5.4vw, 76px)/1.1 var(--display); letter-spacing: -.04em; text-decoration-thickness: 2px; text-underline-offset: .14em; }
+.act a { display: inline-block; padding-block: 2px; color: var(--red); font: 800 clamp(36px, 5.4vw, 76px)/1.1 var(--display); letter-spacing: -.04em; text-decoration-thickness: 2px; text-underline-offset: .14em; }
 .act a:hover { color: var(--ink); }
 #quejarse h2:first-child { margin-bottom: 20px; color: var(--red); font-size: clamp(42px, 6.4vw, 92px); line-height: 1; letter-spacing: -.045em; }
 
@@ -123,7 +120,7 @@ section.block { margin-top: 88px; padding-top: 44px; border-top: 1px solid var(-
 	--clean: color-mix(in srgb, var(--context) 55%, transparent);
 	--mid: color-mix(in srgb, var(--data) 48%, var(--paper));
 	--high: var(--data);
-	--worst: light-dark(#6d0d0c, #ffa79b);
+	--worst: #6d0d0c;
 }
 .calendar i { aspect-ratio: 1; border-radius: 50%; background: var(--clean); }
 .calendar .mid { background: var(--mid); }
@@ -208,6 +205,12 @@ section.block { margin-top: 88px; padding-top: 44px; border-top: 1px solid var(-
 .tabs button[aria-pressed='true'] { color: var(--ink); border-color: var(--ink); }
 .tabs.center { justify-content: safe center; }
 .tabs [hidden] { display: none; }
+/* A mouse cannot swipe a row and its scrollbar is hidden, so there the tabs wrap. */
+@media (hover: hover) and (pointer: fine) { .tabs { flex-wrap: wrap; row-gap: 0; } }
+/* A faded edge says the row scrolls that way; the page script sets data-more. */
+.tabs[data-more='start'] { mask-image: linear-gradient(90deg, transparent, #000 48px); }
+.tabs[data-more='end'] { mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+.tabs[data-more='start end'] { mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 .tabs span { padding: 1px 6px; border-radius: 6px; background: var(--pressed); color: var(--muted); font-size: 12px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { padding: 14px 8px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
@@ -266,6 +269,8 @@ footer p { max-width: 680px; }
 .prose :is(p, ul) { max-width: 680px; margin-top: 14px; font: 400 16px/1.6 var(--sans); }
 .prose ul { padding-left: 20px; list-style: disc; }
 
+/* 24 hour labels do not fit side by side below this. */
+@media (width <= 900px) { .axis.hours span:nth-child(even) { visibility: hidden; } }
 @media (width <= 940px) { .frame { width: calc(100% - 56px); } .now { grid-template-columns: 1fr 1fr; } }
 @media (width <= 760px) {
 	.frame { width: calc(100% - 40px); }
