@@ -61,6 +61,7 @@ export function mountComplaint(root: HTMLElement) {
 	find('[data-print]').addEventListener('click', () => {
 		const sheet = document.createElement('pre');
 		sheet.id = 'sheet';
+		sheet.className = 'rr-block';
 		// Room to sign by hand above the printed name.
 		sheet.textContent = (cityPre.textContent ?? '').replace(/\n(?=(Fdo\.: .*|\[Firma\])$)/, '\n\n\n\n');
 		document.body.append(sheet);
