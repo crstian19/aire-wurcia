@@ -29,7 +29,9 @@ async function get(url: string, init?: RequestInit): Promise<Response> {
 			if (!r.ok) throw new Error(`${r.status} ${url}`);
 			return r;
 		} catch (e) {
-			if (attempt === 3) throw e;
+			// A timeout does not say which source hung.
+			console.warn(`attempt ${attempt} failed: ${new URL(url).host}: ${e instanceof Error ? e.message : e}`);
+			if (attempt === 3) throw new Error(`${new URL(url).host} did not answer`, { cause: e });
 			await new Promise((ok) => setTimeout(ok, attempt * 1500));
 		}
 	}
