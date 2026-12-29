@@ -4,7 +4,8 @@ import { LETTERS } from '../lib/letters';
 
 const body = (id: string) => LETTERS.find((l) => l.id === id)?.body ?? '';
 ---
-<div class="complaint" id="queja" data-city={body('ayuntamiento')} data-ombudsman={body('defensor')}>
+{/* `rr-block` keeps names and ID numbers out of session replays: the finished letter is plain text, which the recorder does not mask. */}
+<div class="complaint rr-block" id="queja" data-city={body('ayuntamiento')} data-ombudsman={body('defensor')}>
 	<section class="stage-step">
 		<h3><span>1</span> Pon tus datos</h3>
 		<div class="pair">

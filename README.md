@@ -81,6 +81,10 @@ If the city changes its online form, update the steps in both `src/components/Co
 
 The complaint form runs in the browser. It sends nothing and stores nothing. Keep it that way.
 
+## Analytics
+
+Visits are counted with a self-hosted [Umami](https://umami.is), only on `aire.wurcia.com`. The complaint form and its letters carry the `rr-block` class, so they never reach a session replay.
+
 ## Still to check
 
 - A lawyer has not reviewed the letters.
