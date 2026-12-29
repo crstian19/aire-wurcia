@@ -5,7 +5,7 @@ import text from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2
 import '../styles/global.css';
 import GitHubMark from '../components/GitHubMark.astro';
 import data from '../data/air.json';
-import { localHour } from '../lib/air';
+import { dataEnd } from '../lib/air';
 import { shortDate } from '../lib/format';
 
 interface Props { title: string; description: string; }
@@ -15,7 +15,8 @@ const links = [
 	['La peor hora', '/#noche'], ['Lo que dicen las apps', '/#modelo'], ['Cómo quejarse', '/#quejarse'],
 ] as const;
 const REPO = 'https://github.com/crstian19/aire-wurcia';
-const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.lastHour) + 1) % 24}:00`;
+const end = dataEnd(data.lastHour);
+const updated = `${shortDate(end.day)}, ${end.time}`;
 ---
 <!doctype html>
 <html lang="es">

@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      accept_data:
+        description: Publish even if the data check complains. Read the failed run first.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +43,8 @@ jobs:
 
       # Fails, and so publishes nothing, when the data is stale or a year has lost days.
       - run: bun run data
+        env:
+          ACCEPT_DATA: ${{ inputs.accept_data }}
       - run: bun run check
       - run: bun run test
       - run: bun run build
@@ -59,7 +66,8 @@ jobs:
           if [ -n "$text" ]; then ./scripts/telegram.sh "$text"; fi
 
       - name: Report the failure
-        if: failure()
+        # A job that runs out of time is cancelled, not failed.
+        if: failure() || cancelled()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

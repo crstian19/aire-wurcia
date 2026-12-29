@@ -98,6 +98,15 @@ export function localHour(hour: string): number {
 	);
 }
 
+/** When the data ends, on a clock in Murcia. The hour is named by its start in UTC+1, so its end in UTC reads the same. */
+export function dataEnd(lastHour: string): { day: string; time: string } {
+	const end = new Date(`${lastHour}:00:00Z`);
+	return {
+		day: end.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }),
+		time: end.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' }),
+	};
+}
+
 export function hourlyProfile(samples: Sample[], month: string): (number | null)[] {
 	const buckets: number[][] = Array.from({ length: 24 }, () => []);
 	for (const s of samples) {

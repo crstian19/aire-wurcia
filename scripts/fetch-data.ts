@@ -1,9 +1,10 @@
 /** Builds src/data/air.json from the EEA station files, the regional network for the hours the EEA lacks, and the CAMS model. */
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import { asyncBufferFromFile, parquetReadObjects } from 'hyparquet';
 import { dailyMeans, type Sample } from '../src/lib/air';
 import { fillGaps, parseRegional } from '../src/lib/regional';
-import { buildReport, lastYear, reportProblems, type Series } from '../src/lib/report';
+import { dayCloses, isFinal, verifiedCloses, yearCloses } from '../src/lib/cache';
+import { buildReport, isPrevious, lastYear, reportProblems, type Series } from '../src/lib/report';
 
 const CACHE = '.cache';
 const EEA = 'https://eeadmz1-downloads-api-appservice.azurewebsites.net/ParquetFile/urls';
@@ -34,9 +35,10 @@ async function get(url: string, init?: RequestInit): Promise<Response> {
 	}
 }
 
-async function cached(name: string, url: string, keep: boolean): Promise<string> {
+async function cached(name: string, url: string, closedAt: number): Promise<string> {
 	const path = `${CACHE}/${name}`;
-	if (!keep || !(await Bun.file(path).exists())) {
+	const fetchedAt = await stat(path).then((s) => s.mtimeMs, () => null);
+	if (fetchedAt === null || !isFinal(fetchedAt, closedAt)) {
 		await Bun.write(`${path}.tmp`, await get(url).then((r) => r.arrayBuffer()));
 		await rename(`${path}.tmp`, path);
 	}
@@ -58,7 +60,7 @@ async function load(dataset: number): Promise<Series> {
 	await Promise.all(
 		(await stationFiles(dataset)).map(async (url) => {
 			const file = url.split('/').pop() as string;
-			const path = await cached(`${dataset}_${file}`, url, dataset === VERIFIED);
+			const path = await cached(`${dataset}_${file}`, url, dataset === VERIFIED ? verifiedCloses(Date.now()) : Number.POSITIVE_INFINITY);
 			const rows = await parquetReadObjects({
 				file: await asyncBufferFromFile(path),
 				columns: ['Pollutant', 'Start', 'Value', 'Validity', 'AggType'],
@@ -81,13 +83,9 @@ async function load(dataset: number): Promise<Series> {
 	return out;
 }
 
-/** The model keeps changing for a few days after they pass. */
-const isOpen = (year: number) => Date.now() - Date.UTC(year + 1, 0, 1) < 14 * 86_400_000;
-
 async function cams(year: number, end: string) {
 	const url = `${CAMS}?latitude=37.99&longitude=-1.13&hourly=dust,pm2_5&start_date=${year}-01-01&end_date=${end}&timezone=Etc/GMT-1`;
-	const past = end.endsWith('12-31');
-	const json = await Bun.file(await cached(`cams_${year}.json`, url, past && !isOpen(year))).json();
+	const json = await Bun.file(await cached(`cams_${year}.json`, url, yearCloses(year))).json();
 	const pick = (k: string): Sample[] =>
 		json.hourly.time.map((t: string, i: number) => ({
 			hour: t.slice(0, 13), value: json.hourly[k][i] ?? Number.NaN, valid: json.hourly[k][i] !== null,
@@ -95,12 +93,12 @@ async function cams(year: number, end: string) {
 	return { dust: dailyMeans(pick('dust')), pm25: dailyMeans(pick('pm2_5')) };
 }
 
-async function regionalDay(station: string, day: string, keep: boolean): Promise<string> {
+async function regionalDay(station: string, day: string): Promise<string> {
 	const q = new URLSearchParams({
 		tipo: 'tablaDatosDiarios', estacion: station, estacionDatosDiarios: station,
 		fechaDatosDiarios: day.split('-').reverse().join('/'), contaminantesDatosDiarios: 'todos', tipodatos: 'grid',
 	});
-	return Bun.file(await cached(`region_${station.replaceAll(' ', '-')}_${day}.txt`, `${REGION}?${q}`, keep)).text();
+	return Bun.file(await cached(`region_${station.replaceAll(' ', '-')}_${day}.txt`, `${REGION}?${q}`, dayCloses(day))).text();
 }
 
 const DAY = 86_400_000;
@@ -129,7 +127,7 @@ await Promise.all(STATIONS.map(async (s) => {
 	// A regional day ends in the first hour of the next file, so both are needed.
 	const files = [...new Set([...missing].flatMap((d) => [d, isoDay(Date.parse(d) + DAY)]))].sort();
 	const texts: string[] = [];
-	for (const d of files) texts.push(await regionalDay(s.region, d, Date.parse(today) - Date.parse(d) > 7 * DAY));
+	for (const d of files) texts.push(await regionalDay(s.region, d));
 	for (const { key, field } of keys) {
 		const before = dailyMeans(recent.get(key) ?? []);
 		recent.set(key, fillGaps(recent.get(key) ?? [], texts.flatMap((t) => parseRegional(t, field)).filter((x) => missing.has(x.hour.slice(0, 10)))));
@@ -150,11 +148,16 @@ const regionalDays = [...filled].filter((k) => k.startsWith(`${REF}:pm25:`)).map
 const report = buildReport({ verified, recent, dust, model, lastHour: last, stations: STATIONS.map(({ region: _, ...s }) => s), regionalDays });
 
 const OUT = 'src/data/air.json';
-const previous = await Bun.file(OUT).json().catch(() => null);
-const problems = reportProblems(report, previous?.years ? previous : null, Date.now());
-if (problems.length) {
-	console.error(`${OUT} not replaced:\n- ${problems.join('\n- ')}`);
-	process.exit(1);
+// The committed copy ages, since the daily job does not commit: the published one is what must not get worse.
+const PUBLISHED = 'https://aire.wurcia.com/air.json';
+const published: unknown = await fetch(PUBLISHED, { signal: AbortSignal.timeout(15_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+if (!isPrevious(published)) console.warn(`${PUBLISHED} is not available: comparing with the committed copy only`);
+const committed: unknown = await Bun.file(OUT).json().catch(() => null);
+const problems = new Set([published, committed].filter(isPrevious).flatMap((p) => reportProblems(report, p, Date.now())).concat(reportProblems(report, null, Date.now())));
+if (problems.size) {
+	console.error(`Problems:\n- ${[...problems].join('\n- ')}`);
+	if (process.env['ACCEPT_DATA'] !== 'true') process.exit(1);
+	console.error('Accepted by hand');
 }
 await writeFile(OUT, `${JSON.stringify(report)}\n`);
 

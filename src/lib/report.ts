@@ -50,7 +50,7 @@ export function buildReport({ verified, recent, dust, model, lastHour, stations,
 		return {
 			year: y, values, measured: measured(y), over: overWho(pm25, y), whole: whole(y),
 			before: whole(y - 1) ? { year: y - 1, over: overWho(pm25, y - 1) } : null,
-			others: stations.slice(1).map((s) => ({ id: s.id, over: overWho(daily(s.id, 'pm25'), y) })),
+			others: stations.slice(1).map((s) => { const days = daily(s.id, 'pm25'); return { id: s.id, measured: measured(y, days), over: overWho(days, y) }; }),
 		};
 	});
 
@@ -105,17 +105,35 @@ const MAX_AGE_HOURS = 48;
 /** Days a year may lose when provisional data is corrected. */
 const MAX_LOST_DAYS = 5;
 
+/** What is compared of an older report. One written by an older version may lack the optional parts. */
+export interface Previous {
+	lastHour: string;
+	years: { year: number; measured: number; others?: { id: string; measured?: number }[] }[];
+	pm10Years?: { year: number; validDays: number }[];
+}
+export const isPrevious = (x: unknown): x is Previous => {
+	const r = x as Previous | null;
+	return typeof r?.lastHour === 'string' && Array.isArray(r.years) && r.years.every((y) => typeof y?.year === 'number' && typeof y.measured === 'number');
+};
+
 /** Why this report must not replace the previous one. Empty when it can. */
-export function reportProblems(next: Report, previous: Pick<Report, 'lastHour' | 'years'> | null, now: number): string[] {
+export function reportProblems(next: Report, previous: Previous | null, now: number): string[] {
 	const out: string[] = [];
 	const age = (now - (Date.parse(`${next.lastHour}:00:00Z`) - HOUR)) / HOUR;
 	if (age > MAX_AGE_HOURS) out.push(`the last measurement is ${Math.round(age)} hours old`);
 	if (age < 0) out.push(`the last measurement is in the future: ${next.lastHour}`);
 	if (next.stations[0]?.pm25 == null) out.push('the reference station has no fine particles in the last 24 hours');
 	if (previous && next.lastHour < previous.lastHour) out.push(`older than the current data: ${next.lastHour} < ${previous.lastHour}`);
+	// The page would print a missing mean as zero, that is, as perfect air.
+	for (const [name, mean] of Object.entries(next.law.year)) if (mean === null) out.push(`no ${name} mean for ${next.annualYear}`);
+	const lost = (what: string, before: number | undefined, now = 0) => {
+		if (before !== undefined && before - now > MAX_LOST_DAYS) out.push(`${what} went from ${before} to ${now} measured days`);
+	};
 	for (const old of previous?.years ?? []) {
 		const found = next.years.find((y) => y.year === old.year);
-		if (old.measured - (found?.measured ?? 0) > MAX_LOST_DAYS) out.push(`${old.year} went from ${old.measured} to ${found?.measured ?? 0} measured days`);
+		lost(`${old.year}`, old.measured, found?.measured);
+		for (const o of old.others ?? []) lost(`${old.year}, station ${o.id},`, o.measured, found?.others.find((s) => s.id === o.id)?.measured);
 	}
+	for (const old of previous?.pm10Years ?? []) lost(`PM10 in ${old.year}`, old.validDays, next.pm10Years.find((y) => y.year === old.year)?.validDays);
 	return out;
 }

@@ -39,7 +39,7 @@ The measurements come from three places:
 
 `.github/workflows/update.yml` runs at 05:17 UTC, on every push to `main`, and by hand. It fetches the data, runs the checks and builds the site on our own runners (`self-hosted-aire-wurcia`), which cost no Actions minutes.
 
-`bun run data` refuses to replace the data when the last measurement is more than 48 hours old, the reference station is silent, or a year has lost more than 5 days. Then the job fails, the published site stays as it was, and a message goes to Telegram.
+`bun run data` refuses to replace the data when the last measurement is more than 48 hours old, the reference station is silent, a yearly mean is missing, or a year has lost more than 5 days at any station. It compares with the copy in the repository and with the one published at `/air.json`. Then the job fails, the published site stays as it was, and a message goes to Telegram. If the loss is a real correction, run the workflow by hand with `accept_data`.
 
 To start publishing:
 

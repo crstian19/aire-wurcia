@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Sample } from '../src/lib/air';
 import { addDays } from '../src/lib/calendar';
-import { buildReport, lastYear, reportProblems, type Series } from '../src/lib/report';
+import { buildReport, isPrevious, lastYear, reportProblems, type Series } from '../src/lib/report';
 import { daysInYear, lungDays, yearFacts } from '../src/lib/years';
 
 const STATIONS = [{ id: 'ref', name: 'San Basilio', town: 'Murcia' }, { id: 'two', name: 'Ronda Sur', town: 'Murcia' }];
@@ -72,6 +72,13 @@ describe('what may be published', () => {
 		['older than the current data', at('2026-12-31T05'), good, /older than/],
 		['a year that lost days', { ...good, years: good.years.map((y) => ({ ...y, measured: 100 })) }, good, /2026 went from 365 to 100/],
 		['a year that vanished', { ...good, years: good.years.slice(0, 1) }, good, /2025 went from 365 to 0/],
+		['another station that lost days', { ...good, years: good.years.map((y) => ({ ...y, others: y.others.map((o) => ({ ...o, measured: 0 })) })) }, good, /2025, station two, went from 365 to 0/],
+		['PM10 that lost days', { ...good, pm10Years: [] }, good, /PM10 in 2025 went from 365 to 0/],
+		['a missing yearly mean, which the page would show as zero', { ...good, law: { ...good.law, year: { ...good.law.year, no2: null } } }, null, /no no2 mean for 2026/],
 		['a silent reference station', { ...good, stations: good.stations.map((s) => ({ ...s, pm25: null })) }, null, /reference station/],
 	])('rejects %s', (_, next, previous, why) => expect(reportProblems(next, previous, now).join()).toMatch(why));
+});
+
+it('only compares with something that is a report', () => {
+	expect([at('2027-01-01T05'), null, '<html>', {}, { lastHour: 'x', years: [{}] }].map(isPrevious)).toEqual([true, false, false, false, false]);
 });

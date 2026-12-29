@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annualMean, countYear, dailyMeans, hourlyProfile, level, localHour, longestRun, mergeDaily, type Sample, trailingMean } from '../src/lib/air';
+import { annualMean, countYear, dailyMeans, dataEnd, hourlyProfile, level, localHour, longestRun, mergeDaily, type Sample, trailingMean } from '../src/lib/air';
 
 const day = (d: string, n: number, value = 10, valid = true): Sample[] =>
 	Array.from({ length: n }, (_, h) => ({ hour: `${d}T${String(h).padStart(2, '0')}`, value, valid }));
@@ -82,4 +82,10 @@ it('longestRun stops at clean days and at days without data', () => {
 	expect(run([20, 20, 15, 16])).toEqual({ days: 2, end: '2026-01-02' });
 	expect(run([20, null, 20, 20, 20])).toEqual({ days: 3, end: '2026-01-05' });
 	expect(run([])).toEqual({ days: 0, end: '' });
+});
+
+it('tells when the data ends with the date of that same instant', () => {
+	expect(dataEnd('2026-12-29T13')).toEqual({ day: '2026-12-29', time: '14:00' });
+	expect(dataEnd('2026-12-29T23')).toEqual({ day: '2026-12-30', time: '0:00' });
+	expect(dataEnd('2026-07-10T23')).toEqual({ day: '2026-07-11', time: '1:00' });
 });
