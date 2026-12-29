@@ -10,6 +10,11 @@ export interface EuropeRule { when: string; title: string; text: string; source:
 
 /** Last time somebody checked by hand that these facts still hold. */
 export const CHECKED = '2026-12-29';
+/** Nobody updates the legal facts for us: nag every 30 days until somebody checks them. */
+export function reviewReminder(today: string, checked = CHECKED): string {
+	const days = Math.round((Date.parse(today) - Date.parse(checked)) / 86_400_000);
+	return days > 0 && days % 30 === 0 ? `aire.wurcia: hace ${days} días que nadie revisa los datos legales (src/lib/norms.ts).` : '';
+}
 /** Two calendar years after a year over the 2030 values: Directive (EU) 2024/2881, article 19.4 */
 export const roadmapDeadline = (year: number) => `${year + 2}-12-31`;
 

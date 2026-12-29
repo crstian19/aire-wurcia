@@ -1,6 +1,7 @@
 ---
 import Lungs from '../components/Lungs.astro';
 import Calendar from '../components/Calendar.astro';
+import YearTabs from '../components/YearTabs.astro';
 import Complaint from '../components/Complaint.astro';
 import CityLungs from '../components/CityLungs.astro';
 import DelayCount from '../components/DelayCount.svelte';
@@ -8,24 +9,28 @@ import ZoneTimeline from '../components/ZoneTimeline.svelte';
 import cities from '../data/cities.json';
 import data from '../data/air.json';
 import Layout from '../layouts/Layout.astro';
-import { EU2030, EU2030_YEAR, exceeds, LEVELS, level, localHour, longestRun, WHO_PM25_DAY } from '../lib/air';
+import { EU2030, EU2030_YEAR, exceeds, LEVELS, level, localHour, MIN_YEAR_DAYS, WHO_PM25_DAY } from '../lib/air';
 import { LETTERS } from '../lib/letters';
 import { buildEurope, buildNorms, zoneDelay } from '../lib/norms';
 import { FILING } from '../lib/filing';
 import { measuredMean } from '../lib/dust';
+import { lungDays, yearFacts } from '../lib/years';
 import { bold, dayMonth, num, shortDate, whereText, yearLabel } from '../lib/format';
 
 const allowed = EU2030.allowedDays;
-const { pm25Year: fine, pm10Years: years, year } = data;
-const log = data.days.filter((d) => (d.pm25 ?? 0) > WHO_PM25_DAY);
-const count = (id: string) => log.filter((d) => d.s === id).length;
+// `year` is the one running today; `annualYear`, the last one with enough days for a yearly limit.
+const { pm25Year: fine, pm10Years: years, year, annualYear } = data;
+const log = data.days;
 const [reference] = data.stations;
 const refId = reference?.id ?? '';
 const prompt = `Lee ${new URL('/skill.md', Astro.site)} y ayúdame a presentar una queja por el aire de Murcia.`;
 
-const dirty = data.calendar.filter((c) => (c.v ?? 0) > WHO_PM25_DAY).length;
-const measured = data.calendar.filter((c) => c.v !== null).length;
 const second = data.stations.find((s) => s.town === 'Murcia' && s.id !== refId);
+const overAt = (y: (typeof data.years)[number], id: string) => (id === refId ? y.over : y.others.find((o) => o.id === id)?.over ?? 0);
+const views = data.years.map((y) => ({ ...y, ...yearFacts(y), now: y.year === year }));
+const lungs = data.years.map((y) => ({ year: y.year, over: y.over, ...lungDays(data.years, y.year) }));
+const annual = data.years.find((y) => y.year === annualYear) ?? data.years[0];
+const dayWord = (n: number) => (n === 1 ? 'día' : 'días');
 const people = (city: string) => num(Math.round((cities.population[city as 'Murcia'] ?? 0) / 1000));
 const all = cities.ranking.map((r) => {
 	const calendar = cities.calendars[r.city as 'Murcia'];
@@ -37,21 +42,19 @@ const peers = [peer, ...all.filter((c) => c !== home && c !== peer)];
 const SCALE = [['clean', 'Dentro de la guía de la OMS'], ['mid', 'Medio, más de 15 µg/m³'], ['high', 'Alto, más de 25'], ['worst', 'Muy alto, más de 37,5'], ['empty', 'Sin datos suficientes']] as const;
 const today = data.lastHour.slice(0, 10);
 const delay = zoneDelay(today);
-const run = longestRun(data.calendar);
-const worst = data.calendar.reduce((a, b) => ((b.v ?? 0) > (a.v ?? 0) ? b : a));
 const norms = buildNorms(data.law, data.lastHour.slice(0, 10));
 const y30 = data.law.year;
 const limits = [
 	{ name: 'Partículas finas (PM2.5), días', value: fine.over, max: allowed, unit: 'días' },
 	{ name: 'Partículas finas (PM2.5), media anual', value: y30.pm25 ?? 0, max: EU2030_YEAR.pm25, unit: 'µg/m³' },
-	{ name: 'PM10, días', value: years.at(-1)?.over ?? 0, max: allowed, unit: 'días' },
+	{ name: 'PM10, días', value: years.find((y) => y.year === annualYear)?.over ?? 0, max: allowed, unit: 'días' },
 	{ name: 'PM10, media anual', value: y30.pm10 ?? 0, max: EU2030_YEAR.pm10, unit: 'µg/m³' },
 	{ name: 'NO₂, media anual', value: y30.no2 ?? 0, max: EU2030_YEAR.no2, unit: 'µg/m³' },
 	{ name: 'NO₂, días', value: y30.no2Days, max: allowed, unit: 'días' },
 ];
 const failed = limits.filter((l) => exceeds(l.value, l.max)).length;
-const europe = buildEurope(year, failed, limits.length);
-const lowNoDust = years.filter((y) => y.dust !== null && y.over - y.dust <= allowed).map((y) => y.year);
+const europe = buildEurope(annualYear, failed, limits.length);
+const lowNoDust = years.filter((y) => (y.year < year || y.validDays >= MIN_YEAR_DAYS) && y.dust !== null && y.over - y.dust <= allowed).map((y) => y.year);
 const top = 60;
 const pct = (v: number) => `${(v / top) * 100}%`;
 const yearTips = years.map((y) => ({
@@ -65,8 +68,8 @@ const peak = winter.indexOf(Math.max(...winter));
 const calm = winter.indexOf(Math.min(...winter));
 const ratio = (winter[peak] ?? 0) / (winter[calm] ?? 1);
 const months = [
-	{ id: 'winter', label: `Diciembre de ${year}`, values: winter },
-	{ id: 'summer', label: `Julio de ${year}`, values: summer },
+	{ id: 'winter', label: `Diciembre de ${data.profiles.winter.month.slice(0, 4)}`, values: winter },
+	{ id: 'summer', label: `Julio de ${data.profiles.summer.month.slice(0, 4)}`, values: summer },
 ];
 
 const pairs = data.modelVsStation;
@@ -88,25 +91,28 @@ const modelTips = pairs.map((p) => ({
 	rows: [`Estación: ${p.station === null ? 'sin dato' : num(p.station)} µg/m³`, `Modelo: ${p.model === null ? 'sin dato' : num(p.model)} µg/m³`],
 }));
 ---
-<Layout title="Murcia respira aire insalubre · aire.wurcia" description={`${dirty} de ${measured} días de ${year} por encima de la guía de la OMS, y las normas que no se cumplen.`}>
+<Layout title="Murcia respira aire insalubre · aire.wurcia" description={`${annual?.over} de ${annual?.measured} días de ${annualYear} por encima de la guía de la OMS, y las normas que no se cumplen.`}>
 	<div class="frame">
 		<section class="hero">
 			<h1><span>Murcia respira</span><span>aire insalubre.</span></h1>
-			<p class="lead">La OMS admite <a href="https://www.who.int/news-room/questions-and-answers/item/who-global-air-quality-guidelines"><strong>3 o 4 días al año</strong></a> por encima de su guía de partículas finas. La estación de San Basilio, en Murcia, lleva <strong>{dirty}</strong>.</p>
+			<p class="lead">La OMS admite <a href="https://www.who.int/news-room/questions-and-answers/item/who-global-air-quality-guidelines"><strong>3 o 4 días al año</strong></a> por encima de su guía de partículas finas. La estación de San Basilio, en Murcia, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{y.over}</strong> en {y.year}</span>)}.</p>
+			<YearTabs years={data.years} class="center" />
 			<ul class="figures">
-				<li><strong>{dirty} <small>días</small></strong><span><strong>de aire insalubre</strong> en {year}, de {measured} medidos. <strong>En {cities.year} fueron {home.over}</strong></span></li>
+				<li>{views.map((y, i) => (
+					<div data-year-view={y.year} hidden={i !== 0}><strong>{y.over} <small>{dayWord(y.over)}</small></strong><span><strong>de aire insalubre</strong> en {y.year}{y.measured ? `, de ${y.measured} ${y.measured === 1 ? 'medido' : 'medidos'}` : ', que acaba de empezar'}.{y.before && <> <strong>En {y.before.year} fueron {y.before.over}</strong></>}</span></div>
+				))}</li>
 				<li><strong>{num(delay)} <small>días</small></strong><span><strong>sin la zona de bajas emisiones</strong> que exige la ley</span></li>
 				<li><strong>201 <small>muertes</small></strong><span><strong>al año que se evitarían</strong> con partículas finas dentro de la guía, según ISGlobal</span></li>
 			</ul>
-			<Calendar class="big" start={data.calendar[0]?.d ?? ''} values={data.calendar.map((c) => c.v)} label={`${dirty} días por encima de la guía de la OMS, ${measured - dirty} dentro y ${data.calendar.length - measured} sin datos suficientes`} />
+			{views.map((y, i) => <div data-year-view={y.year} hidden={i !== 0}><Calendar class="big" year={y.year} values={y.values} label={`${y.year}: ${y.over} días por encima de la guía de la OMS, ${y.measured - y.over} dentro y ${y.values.length - y.measured} sin datos suficientes`} /></div>)}
 			<ul class="legend center scale">{SCALE.map(([k, t]) => <li class={`dot ${k}`}>{t}</li>)}</ul>
-			<p class="note center">Cada punto es un día en la estación de <strong>San Basilio</strong>. La otra que hay en la ciudad, {second?.name}, lleva <strong>{count(second?.id ?? '')} días</strong> insalubres.</p>
+			<p class="note center">Cada punto es un día en la estación de <strong>San Basilio</strong>. La otra que hay en la ciudad, {second?.name}, {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{y.now ? 'lleva' : 'tuvo'} <strong>{overAt(y, second?.id ?? '')} {dayWord(overAt(y, second?.id ?? ''))}</strong> insalubres en {y.year}</span>)}.</p>
 			<p class="act"><a href="#quejarse">Quéjate al Ayuntamiento</a></p>
 			<p class="after">Pones tus datos y tienes el escrito hecho, con <strong>cada paso para presentarlo</strong>.</p>
 		</section>
 
 		<section class="block" id="salud">
-			<Lungs calendar={data.calendar} dirty={dirty} year={year} />
+			<Lungs years={lungs} />
 			<p class="lead">ISGlobal calcula que en la ciudad de Murcia se evitarían <a href="https://isglobalranking.org/city/murcia/"><strong>201 muertes al año</strong></a> si las partículas finas cumplieran la guía de la OMS. Con el NO₂ <strong>son 59</strong>.</p>
 			<p class="note">Es <strong>una estimación</strong> con datos de 2015, no un recuento de fallecidos. Las dos cifras no se deben sumar.</p>
 			<ul class="harm">
@@ -132,7 +138,7 @@ const modelTips = pairs.map((p) => ({
 				{[home, peer].map((s) => (
 					<figure data-side={s === peer ? 'peer' : 'home'}>
 						<figcaption><strong><span data-over>{s.over}</span> <small>días</small></strong> <span class="where">{whereText(s.city, s.validDays, s.mean)}</span></figcaption>
-						<Calendar start={`${cities.year}-01-01`} values={s.calendar} label={yearLabel(s.city, s.over, s.validDays)} />
+						<Calendar year={cities.year} values={s.calendar} label={yearLabel(s.city, s.over, s.validDays)} />
 					</figure>
 				))}
 			</div>
@@ -199,9 +205,15 @@ const modelTips = pairs.map((p) => ({
 
 		<section class="block" id="dias">
 			<h2>Los días malos, uno a uno</h2>
-			<p class="lead">La estación de San Basilio, en Murcia, llegó a pasar <strong>{run.days} días seguidos</strong> por encima de la guía de la OMS, hasta el {shortDate(run.end)}. El peor fue <strong>el {shortDate(worst.d)}</strong>: {num(worst.v ?? 0, 1)} µg/m³, <strong>{num((worst.v ?? 0) / WHO_PM25_DAY, 1)} veces</strong> los {WHO_PM25_DAY} que recomienda.</p>
+			{views.map((y, i) => (
+				<p class="lead" data-year-view={y.year} hidden={i !== 0}>{y.run.days > 1
+					? <>En {y.year}, la estación de San Basilio, en Murcia, llegó a pasar <strong>{y.run.days} días seguidos</strong> por encima de la guía de la OMS, hasta el {shortDate(y.run.end)}. </>
+					: y.over === 0 && <>En {y.year}, la estación de San Basilio, en Murcia, <strong>todavía no tiene ningún día</strong> por encima de la guía de la OMS. </>}
+				{y.worst && y.over > 0 && <>El peor de {y.year} fue <strong>el {shortDate(y.worst.d)}</strong>: {num(y.worst.v, 1)} µg/m³, <strong>{num(y.worst.v / WHO_PM25_DAY, 1)} veces</strong> los {WHO_PM25_DAY} que recomienda.</>}</p>
+			))}
+			<YearTabs years={data.years} />
 			<div class="tabs" role="group" aria-label="Estación">
-				{data.stations.map((s) => <button type="button" data-station={s.id} aria-pressed={s.id === refId ? 'true' : 'false'}>{s.town === 'Murcia' ? `Murcia, ${s.name}` : s.name} <span>{count(s.id)}</span></button>)}
+				{data.stations.map((s) => <button type="button" data-station={s.id} aria-pressed={s.id === refId ? 'true' : 'false'}>{s.town === 'Murcia' ? `Murcia, ${s.name}` : s.name} {views.map((y, i) => <span data-year-view={y.year} hidden={i !== 0}>{overAt(y, s.id)}</span>)}</button>)}
 			</div>
 			<table class="log">
 				<thead><tr>
@@ -211,9 +223,9 @@ const modelTips = pairs.map((p) => ({
 				</tr></thead>
 				<tbody id="log">
 					{log.map((r) => (
-						<tr data-s={r.s} data-d={r.d} data-v={r.pm25} hidden={r.s !== refId}>
-							<td>{shortDate(r.d)}</td><td>{num(r.pm25 ?? 0, 1)} µg/m³</td><td>{r.pm10 === null ? '' : `PM10: ${num(r.pm10, 1)}`}</td>
-							<td><span class={`level l${level(r.pm25 ?? 0)}`}>{LEVELS[level(r.pm25 ?? 0)]}</span></td>
+						<tr data-s={r.s} data-d={r.d} data-v={r.pm25} hidden={r.s !== refId || !r.d.startsWith(`${year}-`)}>
+							<td>{shortDate(r.d)}</td><td>{num(r.pm25, r.pm25 < WHO_PM25_DAY + .05 ? 2 : 1)} µg/m³</td><td>{r.pm10 === null ? '' : `PM10: ${num(r.pm10, 1)}`}</td>
+							<td><span class={`level l${level(r.pm25)}`}>{LEVELS[level(r.pm25)]}</span></td>
 							<td>{r.dust ? 'Polvo sahariano probable' : ''}</td>
 						</tr>
 					))}
@@ -224,7 +236,7 @@ const modelTips = pairs.map((p) => ({
 
 		<section class="block" id="limite">
 			<h2>Murcia no está lista para 2030</h2>
-			<p class="lead">La UE baja los límites en 2030. Con el aire de {year}, la estación de San Basilio, en Murcia, incumpliría <strong>{failed} de los {limits.length}</strong> que miramos.</p>
+			<p class="lead">La UE baja los límites en 2030. Con el aire de {annualYear}, la estación de San Basilio, en Murcia, incumpliría <strong>{failed} de los {limits.length}</strong> que miramos.</p>
 			<ul class="limits">
 				{limits.map((l) => (
 					<li class:list={{ ok: !exceeds(l.value, l.max) }}>
@@ -234,7 +246,7 @@ const modelTips = pairs.map((p) => ({
 					</li>
 				))}
 			</ul>
-			<p class="note">La marca vertical es el máximo legal desde 2030. El <strong>Sáhara no sirve de excusa</strong> para las partículas finas: solo <strong>{fine.dust} de esos {fine.over} días</strong> coinciden con polvo probable.</p>
+			<p class="note">La marca vertical es el máximo legal desde 2030. El <strong>Sáhara no sirve de excusa</strong> para las partículas finas: solo <strong>{fine.dust} de esos {fine.over} días</strong> de {annualYear} coinciden con polvo probable.</p>
 			<figure class="chart">
 				<h3>Días al año por encima de {EU2030.pm10} µg/m³ de PM10 en la estación de San Basilio, Murcia</h3>
 				<ul class="legend"><li style="--k:var(--data)">Sin polvo sahariano</li><li style="--k:var(--dust)">Con polvo probable</li><li style="--k:var(--context)">Polvo sin clasificar</li><li class="dash">Máximo desde 2030: {allowed} días</li></ul>
@@ -352,18 +364,21 @@ const modelTips = pairs.map((p) => ({
 	let station = stations[0]?.dataset['station'];
 	let sort = 'd';
 	let all = false;
+	let year = document.querySelector<HTMLElement>('[data-pick-year][aria-pressed=true]')?.dataset['pickYear'] ?? '';
 	function render() {
 		const rows = [...body.querySelectorAll('tr')].sort((a, b) =>
 			(sort === 'v' ? Number(b.dataset['v']) - Number(a.dataset['v']) : 0) || (b.dataset['d'] ?? '').localeCompare(a.dataset['d'] ?? ''));
 		let n = 0;
-		for (const r of rows) r.hidden = r.dataset['s'] !== station || (++n > PAGE && !all);
+		for (const r of rows) r.hidden = r.dataset['s'] !== station || !r.dataset['d']?.startsWith(year) || (++n > PAGE && !all);
 		body.append(...rows);
+		(body.closest('table') as HTMLElement).hidden = n === 0;
 		more.hidden = n <= PAGE;
 		more.textContent = all ? 'Ver menos' : `Ver los ${n} días`;
 	}
 	for (const b of stations) b.addEventListener('click', () => { station = b.dataset['station']; all = false; press(stations, b); render(); });
 	for (const b of sorts) b.addEventListener('click', () => { sort = b.dataset['sort'] ?? 'd'; press(sorts, b); render(); });
 	more.addEventListener('click', () => { all = !all; render(); });
+	document.addEventListener('yearchange', (e) => { year = (e as CustomEvent<{ year: string }>).detail.year; all = false; render(); });
 	render();
 
 	const picks = document.querySelectorAll<HTMLElement>('[data-city]');

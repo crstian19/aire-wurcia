@@ -8,3 +8,4 @@ CLAUDE.md
 docs/
 # Font licence forbids redistribution: scripts/fetch-font.sh downloads it
 src/assets/fonts/
+.wrangler/

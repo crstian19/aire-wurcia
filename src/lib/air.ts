@@ -13,6 +13,8 @@ export const WHO_PM25_DAY = 15;
 export const EU2030 = { pm10: 45, pm25: 25, allowedDays: 18 } as const;
 /** A daily mean needs at least 75 % of its hours */
 export const MIN_HOURS = 18;
+/** About 82 % of a year. With fewer days the count would be too low to compare. */
+export const MIN_YEAR_DAYS = 300;
 /** CAMS surface dust, daily mean, from which a day counts as "probable dust" */
 export const DUST_DAY = 10;
 

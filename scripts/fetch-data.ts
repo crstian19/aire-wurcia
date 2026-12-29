@@ -1,10 +1,9 @@
 /** Builds src/data/air.json from the EEA station files, the regional network for the hours the EEA lacks, and the CAMS model. */
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { asyncBufferFromFile, parquetReadObjects } from 'hyparquet';
-import {
-	annualMean, countYear, dailyMeans, DUST_DAY, EU2030, EU2030_YEAR, exceeds, hourlyProfile, mergeDaily, NO2_YEAR_NOW, type Sample, trailingMean,
-} from '../src/lib/air';
+import { dailyMeans, type Sample } from '../src/lib/air';
 import { fillGaps, parseRegional } from '../src/lib/regional';
+import { buildReport, lastYear, reportProblems, type Series } from '../src/lib/report';
 
 const CACHE = '.cache';
 const EEA = 'https://eeadmz1-downloads-api-appservice.azurewebsites.net/ParquetFile/urls';
@@ -54,8 +53,6 @@ async function stationFiles(dataset: number): Promise<string[]> {
 	return (await r.text()).split(/\r?\n/).filter((u) => ids.some((id) => u.includes(id)));
 }
 
-type Series = Map<string, Sample[]>;
-
 async function load(dataset: number): Promise<Series> {
 	const out: Series = new Map();
 	await Promise.all(
@@ -84,10 +81,13 @@ async function load(dataset: number): Promise<Series> {
 	return out;
 }
 
+/** The model keeps changing for a few days after they pass. */
+const isOpen = (year: number) => Date.now() - Date.UTC(year + 1, 0, 1) < 14 * 86_400_000;
+
 async function cams(year: number, end: string) {
 	const url = `${CAMS}?latitude=37.99&longitude=-1.13&hourly=dust,pm2_5&start_date=${year}-01-01&end_date=${end}&timezone=Etc/GMT-1`;
 	const past = end.endsWith('12-31');
-	const json = await Bun.file(await cached(`cams_${year}.json`, url, past)).json();
+	const json = await Bun.file(await cached(`cams_${year}.json`, url, past && !isOpen(year))).json();
 	const pick = (k: string): Sample[] =>
 		json.hourly.time.map((t: string, i: number) => ({
 			hour: t.slice(0, 13), value: json.hourly[k][i] ?? Number.NaN, valid: json.hourly[k][i] !== null,
@@ -105,7 +105,6 @@ async function regionalDay(station: string, day: string, keep: boolean): Promise
 
 const DAY = 86_400_000;
 const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
-const round = (v: number | null | undefined) => (v == null ? null : Math.round(v * 10) / 10);
 
 await mkdir(CACHE, { recursive: true });
 await mkdir('src/data', { recursive: true });
@@ -115,8 +114,10 @@ if (!last) throw new Error('No recent station data');
 const today = last.slice(0, 10);
 const year = Number(today.slice(0, 4));
 
+// Every day the EEA has not verified yet. In January that still includes the whole of last year.
 const elapsed: string[] = [];
-for (let t = Date.UTC(year, 0, 1); t < Date.parse(today); t += DAY) elapsed.push(isoDay(t));
+const firstOpenYear = Math.min(year, lastYear(verified.get(`${STATIONS[0]?.id}:pm25`) ?? []) + 1);
+for (let t = Date.UTC(firstOpenYear, 0, 1); t < Date.parse(today); t += DAY) elapsed.push(isoDay(t));
 
 const filled = new Set<string>();
 await Promise.all(STATIONS.map(async (s) => {
@@ -144,64 +145,18 @@ for (const c of await Promise.all(years.map((y) => cams(y, y === year ? today : 
 	for (const [d, v] of c.pm25) model.set(d, v);
 }
 
-const daily = (key: string) => mergeDaily(verified.get(key) ?? [], recent.get(key) ?? [], today);
-
 const REF = STATIONS[0]?.id as string;
-const pm10 = daily(`${REF}:pm10`);
-const pm25 = daily(`${REF}:pm25`);
-const refHours = recent.get(`${REF}:pm25`) ?? [];
+const regionalDays = [...filled].filter((k) => k.startsWith(`${REF}:pm25:`)).map((k) => ({ d: k.slice(-10) }));
+const report = buildReport({ verified, recent, dust, model, lastHour: last, stations: STATIONS.map(({ region: _, ...s }) => s), regionalDays });
 
-const days = STATIONS.flatMap((s) => {
-	const [a, b] = [daily(`${s.id}:pm25`), daily(`${s.id}:pm10`)];
-	return [...a].filter(([d]) => d.startsWith(`${year}-`)).map(([d, v]) => ({
-		d, s: s.id, pm25: round(v), pm10: round(b.get(d)), dust: dust.has(d) ? (dust.get(d) as number) >= DUST_DAY : null,
-	}));
-}).sort((a, b) => b.d.localeCompare(a.d) || (b.pm25 ?? 0) - (a.pm25 ?? 0));
-
-const hoursOf = (key: string) => [...(recent.get(key) ?? []), ...(verified.get(key) ?? [])];
-const refNo2 = hoursOf(`${REF}:no2`);
-const firstNo2 = Number(refNo2.reduce((m, s) => (s.hour < m ? s.hour : m), '9999').slice(0, 4));
-const no2Years = Array.from({ length: year - firstNo2 + 1 }, (_, i) => ({ year: firstNo2 + i, mean: round(annualMean(refNo2, firstNo2 + i)) }));
-const law = {
-	no2Over: no2Years.filter((y) => exceeds(y.mean ?? 0, NO2_YEAR_NOW)),
-	year: {
-		pm25: round(annualMean(refHours, year)), pm10: round(annualMean(hoursOf(`${REF}:pm10`), year)), no2: round(annualMean(refNo2, year)),
-		no2Days: [...daily(`${REF}:no2`)].filter(([d, v]) => d.startsWith(`${year}-`) && exceeds(v, EU2030_YEAR.no2Day)).length,
-	},
-};
-const calendar = elapsed.map((d) => ({ d, v: round(pm25.get(d)) }));
-
-const firstYear = Number([...pm10.keys()][0]?.slice(0, 4));
-const out = {
-	lastHour: last,
-	year,
-	stations: STATIONS.map(({ region: _, ...s }) => ({
-		...s,
-		pm25: round(trailingMean(recent.get(`${s.id}:pm25`) ?? [], last)),
-		pm10: round(trailingMean(recent.get(`${s.id}:pm10`) ?? [], last)),
-		no2: round(trailingMean(recent.get(`${s.id}:no2`) ?? [], last)),
-	})),
-	pm10Years: Array.from({ length: year - firstYear + 1 }, (_, i) => countYear(firstYear + i, pm10, EU2030.pm10, dust)),
-	law,
-	calendar,
-	regionalDays: [...filled].filter((k) => k.startsWith(`${REF}:pm25:`)).length,
-	pm25Year: countYear(year, pm25, EU2030.pm25, dust),
-	profiles: {
-		winter: { month: `${year}-12`, values: hourlyProfile(refHours, `${year}-12`).map(round) },
-		summer: { month: `${year}-07`, values: hourlyProfile(refHours, `${year}-07`).map(round) },
-	},
-	modelVsStation: elapsed.slice(-30).map((d) => ({ d, station: round(pm25.get(d)), model: round(model.get(d)) })),
-	days,
-};
-await writeFile('src/data/air.json', `${JSON.stringify(out)}\n`);
-
-console.log('last', last, 'days', days.length);
-console.log('days filled from the regional site', filled.size);
-console.table(out.pm10Years);
-console.log(JSON.stringify(law, null, 1));
-console.log('pm25', out.pm25Year, out.profiles, out.stations);
-for (const t of [3, 5, 10, 20]) {
-	const clean = (m: Map<string, number>, lim: number) =>
-		years.map((y) => `${y}:${[...m].filter(([d, v]) => d.startsWith(`${y}-`) && v > lim && (dust.get(d) ?? 0) < t).length}`).join(' ');
-	console.log(`dust<${t}  PM10>45 ${clean(pm10, 45)} | PM2.5>25 ${clean(pm25, 25)}`);
+const OUT = 'src/data/air.json';
+const previous = await Bun.file(OUT).json().catch(() => null);
+const problems = reportProblems(report, previous?.years ? previous : null, Date.now());
+if (problems.length) {
+	console.error(`${OUT} not replaced:\n- ${problems.join('\n- ')}`);
+	process.exit(1);
 }
+await writeFile(OUT, `${JSON.stringify(report)}\n`);
+
+console.log(`last hour ${last}, ${filled.size} station days filled from the regional site`);
+console.table(report.years.map(({ year: y, measured, over }) => ({ year: y, measured, over })));

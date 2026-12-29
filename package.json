@@ -8,7 +8,7 @@
     "cities": "bun scripts/fetch-cities.ts",
     "font": "./scripts/fetch-font.sh",
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && bun scripts/headers.ts",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run"
@@ -25,6 +25,7 @@
     "hyparquet": "1.35.3",
     "svelte-check": "4.8.2",
     "typescript": "6.0.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   }
 }

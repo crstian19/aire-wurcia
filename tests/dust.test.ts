@@ -9,10 +9,11 @@ it('gives every day grains in proportion to its measurement', () => {
 	expect([0, 1, 2, 3, 4].map((d) => count(g, d))).toEqual([100, 0, 300, 0, 600]);
 });
 it('hands out every grain, in date order, with the real year', () => {
-	const g = shareGrains(data.calendar.map((c) => c.v), 60_000);
+	const values = data.years.find((y) => y.year === data.annualYear)?.values ?? [];
+	const g = shareGrains(values, 60_000);
 	expect(g).toHaveLength(60_000);
 	expect(g.every((d, i) => i === 0 || d >= g[i - 1]!)).toBe(true);
-	expect(data.calendar.every((c, d) => (c.v ?? 0) > 0 || count(g, d) === 0)).toBe(true);
+	expect(values.every((v, d) => (v ?? 0) > 0 || count(g, d) === 0)).toBe(true);
 });
 it('has nothing to share without data', () => expect(shareGrains([null, 0], 100)).toHaveLength(0));
 
@@ -72,7 +73,7 @@ it('marks grains of days over the limit, and only those', () => {
 });
 
 it('shows the expected share for the real city calendars', () => {
-	const home = data.calendar.map((c) => c.v);
+	const home = data.years.find((y) => y.year === data.annualYear)?.values ?? [];
 	expect(grainShare(home, home)).toBe(1);
 	const shown = grainsShown(60_000, home, home);
 	expect(shown).toBe(60_000);

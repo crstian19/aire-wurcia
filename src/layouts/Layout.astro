@@ -46,7 +46,7 @@ const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.las
 		<main id="content"><slot /></main>
 		<footer>
 			<div class="frame">
-				<p>Proyecto ciudadano independiente. No es un servicio oficial. Los datos de {data.year} son provisionales y pueden cambiar cuando se validen.</p>
+				<p>Proyecto ciudadano independiente. No es un servicio oficial. Los datos desde {data.verifiedUntil + 1} son provisionales y pueden cambiar cuando se validen.</p>
 				<p>Mediciones: red de vigilancia de la Región de Murcia, directamente o a través de la Agencia Europea de Medio Ambiente. Modelo: Copernicus CAMS, a través de Open-Meteo. <a href="/metodo/">Método y fuentes</a></p>
 			</div>
 		</footer>

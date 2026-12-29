@@ -2,7 +2,7 @@
 
 A website about the air people breathe in Murcia, Spain. It counts the days above the WHO guideline, lists the rules the city and the region have missed, and helps residents file a formal complaint.
 
-![Home page: 115 days of unhealthy air in 2026, one dot per day](.github/home.webp)
+![Home page: 117 days of unhealthy air in 2026, one dot per day](.github/home.webp)
 
 In 2025 the San Basilio station measured more than 15 µg/m³ of fine particles (PM2.5), the WHO daily guideline, on 137 of 363 days. The WHO accepts 3 or 4 days a year.
 
@@ -25,7 +25,7 @@ Before a pull request, run `bun run check`, `bun run test` and `bun run build`.
 
 | Command | What it does | When |
 |---|---|---|
-| `bun run data` | Rebuilds `src/data/air.json`. About 15 seconds with an empty cache | By hand for now |
+| `bun run data` | Rebuilds `src/data/air.json`. About 15 seconds with an empty cache | Every day, by the workflow below |
 | `bun run cities` | Rebuilds `src/data/cities.json`, Murcia against other Spanish cities of 300,000 to 750,000 people | Once a year: change `YEAR` and the populations |
 | `uv run scripts/health.py` | Compares daily deaths with PM10. Exploratory, and not shown on the home page | Never needed for the site |
 
@@ -35,10 +35,27 @@ The measurements come from three places:
 - **Region of Murcia monitoring network**: fills the days the EEA lacks.
 - **Copernicus CAMS, through Open-Meteo**: modelled Saharan dust, and the model we compare with the stations.
 
+## The daily update
+
+`.github/workflows/update.yml` runs at 05:17 UTC, on every push to `main`, and by hand. It fetches the data, runs the checks and builds the site on our own runners (`self-hosted-aire-wurcia`), which cost no Actions minutes.
+
+`bun run data` refuses to replace the data when the last measurement is more than 48 hours old, the reference station is silent, or a year has lost more than 5 days. Then the job fails, the published site stays as it was, and a message goes to Telegram.
+
+To start publishing:
+
+1. Create a Cloudflare Pages project called `aire-wurcia` and give it the domain `aire.wurcia.com`.
+2. Add the repository secrets `CLOUDFLARE_API_TOKEN` (only the *Cloudflare Pages: Edit* permission) and `CLOUDFLARE_ACCOUNT_ID`.
+3. Optional: add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Without them the message stays in the log.
+4. Set the repository variable `PUBLISH` to `true`.
+
+The job does not commit the data it fetches. The copy in the repository only has to be recent enough to work on the site.
+
 ## How we count
 
 - A day needs at least 18 valid hours. Days without them show as "no data" and are not counted as clean.
 - The unfinished day is left out.
+- A year starts counting on 1 January. The reader can go back to earlier years, down to 2025.
+- Yearly limits need 300 measured days. Until the new year has them, they use the last whole one.
 - Verified data replaces provisional data. The current year is provisional and its numbers can change.
 - Means are compared with the WHO guideline unrounded. For legal limits they are rounded first, as the limits are.
 - Saharan dust days are our estimate from the model, not the official discount.
@@ -48,7 +65,7 @@ The rules are in `src/lib/air.ts`, with tests. The site explains them in Spanish
 
 ## Edit the legal content
 
-Nobody updates this part automatically, and a wrong claim here does the most harm.
+Nobody updates this part automatically, and a wrong claim here does the most harm. The daily job sends a reminder for every 30 days without a review.
 
 - `src/lib/norms.ts` and `src/lib/timeline.ts`: rules, deadlines and what has happened. Check them against the official source and then change `CHECKED`.
 - `src/lib/letters.ts`: the complaint letters. The page and the agent skill share them.
@@ -61,8 +78,7 @@ The complaint form runs in the browser. It sends nothing and stores nothing. Kee
 
 ## Before launch
 
-- The build fails on 1 January, because the new year has no measured days yet.
-- The data does not update by itself.
+- The daily job is ready but switched off: see [The daily update](#the-daily-update).
 - A lawyer has not reviewed the letters.
 - Nobody has tested the filing steps with a real login.
 - It has only been tested in Chromium. Real phones, Safari, Firefox and screen readers are missing.

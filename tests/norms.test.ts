@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { LETTERS } from '../src/lib/letters';
-import { buildEurope, buildNorms, roadmapDeadline } from '../src/lib/norms';
+import { buildEurope, buildNorms, reviewReminder, roadmapDeadline } from '../src/lib/norms';
 
 const today = '2026-12-29';
 const find = (title: string) => buildNorms({ no2Over: [] }, today).find((n) => n.title === title);
@@ -28,4 +28,7 @@ it('letters keep personal data as placeholders', () => {
 		expect(l.body).toContain('[Nombre y apellidos]');
 		expect(l.body).not.toMatch(/\d{8}[A-Z]|@/);
 	}
+});
+it('reminds about the legal review every 30 days, not every day', () => {
+	expect(['2026-12-29', '2027-01-27', '2027-01-28', '2027-01-29', '2027-02-27'].map((d) => reviewReminder(d, '2026-12-29') !== '')).toEqual([false, false, true, false, true]);
 });

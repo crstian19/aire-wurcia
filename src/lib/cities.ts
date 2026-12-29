@@ -1,10 +1,9 @@
-import { WHO_PM25_DAY } from './air';
+import { MIN_YEAR_DAYS, WHO_PM25_DAY } from './air';
 
 export interface StationYear { city: string; id: string; days: [day: string, value: number][] }
 export interface CityYear { city: string; id: string; over: number; validDays: number }
 
-/** About 82 % of a year. With fewer days the count would be too low to compare. */
-export const MIN_YEAR_DAYS = 300;
+export { MIN_YEAR_DAYS };
 
 /** Each city is judged by its worst station with enough days, worst city first. */
 export function rankCities(stations: StationYear[]): CityYear[] {

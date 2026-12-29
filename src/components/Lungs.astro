@@ -1,17 +1,19 @@
 ---
 import { WHO_PM25_DAY } from '../lib/air';
 
-interface Props { calendar: { d: string; v: number | null }[]; dirty: number; year: number }
-const { calendar, dirty, year } = Astro.props;
+interface Props { years: { year: number; over: number; days: { d: string; v: number | null }[]; span: string }[] }
+const { years } = Astro.props;
+const views = years.map((y) => ({ ...y, bad: y.days.filter((d) => (d.v ?? 0) > WHO_PM25_DAY).length }));
+const [first] = views;
 ---
-<div class="lungs" data-days={JSON.stringify(calendar)} data-limit={WHO_PM25_DAY} data-src="/lungs.bin">
+<div class="lungs" data-years={JSON.stringify(views)} data-limit={WHO_PM25_DAY} data-src="/lungs.bin">
 	<div class="stage">
-		<div class="turn" role="group" tabindex="0" aria-label={`Pulmones de ${year}. Usa las flechas para girarlos; también puedes arrastrar.`}>
-			<canvas role="img" aria-label={`Unos pulmones que se forman con el polvo de los días de ${year}. Lo más oscuro es de los ${dirty} días que pasaron de la guía de la OMS.`}></canvas>
+		<div class="turn" role="group" tabindex="0" aria-label={"Pulmones. Usa las flechas para girarlos; también puedes arrastrar."}>
+			<canvas role="img" aria-label={`Unos pulmones que se forman con el polvo de cada día ${first?.span}. Lo más oscuro es de los ${first?.bad} días que pasaron de la guía de la OMS.`}></canvas>
 		</div>
 		<div class="over">
 			<h2>Respirar esto mata</h2>
-			<p class="tally" aria-hidden="true"><strong><span data-count>{dirty}</span> <small>días</small></strong><span>insalubres hasta <span data-month-name>diciembre</span></span></p>
+			<p class="tally" aria-hidden="true"><strong><span data-count>{first?.bad}</span> <small>días</small></strong><span>insalubres <span data-span>{first?.span}</span>, hasta <span data-month-name></span></span></p>
 		</div>
 		<p class="note"><strong>Cada día suelta tanto polvo como partículas finas midió la estación de San Basilio, en Murcia.</strong> El más marcado es el de los días insalubres. Es una ilustración: no dice cuánto se queda en un pulmón. Anatomía: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a>, © DBCLS, CC BY 4.0, con ramas finas añadidas.</p>
 		<p class="hint" hidden>Arrastra para girarlo</p>

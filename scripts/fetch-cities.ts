@@ -40,7 +40,7 @@ const stations = await Promise.all(urls.map(async (url): Promise<StationYear> =>
 	// Some stations weigh one filter a day instead of measuring every hour.
 	const means = hourly.length ? dailyMeans(hourly)
 		: new Map(rows.filter((r) => r.type === 'day' && r.valid && r.value >= 0).map((r) => [r.hour.slice(0, 10), r.value]));
-	const days = [...means].map(([d, v]): [string, number] => [d, Math.round(v * 10) / 10]).sort(([a], [b]) => a.localeCompare(b));
+	const days = [...means].map(([d, v]): [string, number] => [d, Math.round(v * 100) / 100]).sort(([a], [b]) => a.localeCompare(b));
 	return { city: CITIES[code(url)]?.[0] as string, id: file.replace(/^SP_|\.parquet$/g, ''), days };
 }));
 

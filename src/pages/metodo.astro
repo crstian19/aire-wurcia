@@ -9,14 +9,16 @@ import { MIN_YEAR_DAYS } from '../lib/cities';
 	<div class="frame prose">
 		<h1>Método y fuentes</h1>
 		<h2>Mediciones</h2>
-		<p>Usamos los datos horarios de cuatro estaciones que publica la <a href="https://eeadmz1-downloads-api-appservice.azurewebsites.net">Agencia Europea de Medio Ambiente</a>. Hasta {data.year - 1} están validados. Los de {data.year} son <strong>provisionales</strong>.</p>
+		<p>Usamos los datos horarios de cuatro estaciones que publica la <a href="https://eeadmz1-downloads-api-appservice.azurewebsites.net">Agencia Europea de Medio Ambiente</a>. Hasta {data.verifiedUntil} están validados. Los posteriores son <strong>provisionales</strong>.</p>
 		<p>En la ciudad de Murcia hay <strong>dos estaciones fijas</strong>: San Basilio y Ronda Sur. Las otras dos están en Alcantarilla y Molina de Segura. Si no decimos otra cosa, las cifras son de <strong>San Basilio</strong>, la de Murcia que más días malos registra.</p>
-		<p>A la base europea le faltan días de {data.year}, sobre todo de febrero y marzo. Los completamos con la <a href="https://sinqlair.carm.es/calidadaire/">web de la red regional</a>, que publica <strong>las mismas mediciones</strong>. En San Basilio son {data.regionalDays} días de partículas finas.</p>
-		<p>Un día cuenta si tiene <strong>al menos {MIN_HOURS} horas válidas</strong>. En {data.year}, San Basilio tiene {data.pm25Year.validDays} días completos de partículas finas, así que puede haber superaciones que no vemos. El día se corta en la hora de la red (UTC+1).</p>
+		<p>A la base europea le faltan días de los datos provisionales. Los completamos con la <a href="https://sinqlair.carm.es/calidadaire/">web de la red regional</a>, que publica <strong>las mismas mediciones</strong>. En San Basilio son {data.regionalDays} días de partículas finas de {data.annualYear}.</p>
+		<p>Un día cuenta si tiene <strong>al menos {MIN_HOURS} horas válidas</strong>. En {data.annualYear}, San Basilio tiene {data.pm25Year.validDays} días completos de partículas finas, así que puede haber superaciones que no vemos. El día se corta en la hora de la red (UTC+1).</p>
 		<h2 id="ciudades">Otras ciudades</h2>
 		<p>Comparamos Murcia con las ciudades españolas de <strong>300.000 a 750.000 habitantes</strong> (<a href="https://www.ine.es/jaxiT3/Tabla.htm?t=29005">INE, 1 de enero de 2026</a>). Para verla de cerca elegimos Palma porque es <strong>la más parecida en población</strong>, no por su aire.</p>
 		<p>De cada ciudad usamos la estación con <strong>más días</strong> por encima de la guía de la OMS, entre las que tienen al menos {MIN_YEAR_DAYS} días medidos en {cities.year}. Son datos validados de la Agencia Europea de Medio Ambiente. {cities.missing.join(' y ')} no aparece porque ninguna de sus estaciones llega a ese mínimo. En Alicante la estación pesa un filtro al día en lugar de medir cada hora.</p>
 		<p>Una estación mide un punto, y <strong>no todas están en sitios iguales</strong>. La de Palma, en la calle Foners, es <a href="https://www.caib.es/sites/atmosfera/es/estaciones_y_parametros_de_control-6208">urbana y de tráfico</a>.</p>
+		<h2>El año que cuenta</h2>
+		<p>Cada año empieza a contar <strong>el 1 de enero</strong> y puedes volver a los anteriores desde la portada. Los límites anuales necesitan un año casi entero: hasta que el nuevo tiene {MIN_YEAR_DAYS} días medidos, <strong>usamos el último completo</strong>. Los pulmones, mientras tanto, enseñan los últimos 12 meses.</p>
 		<h2>Límites</h2>
 		<ul>
 			<li>Guía diaria de la OMS para PM2.5: {WHO_PM25_DAY} µg/m³.</li>
@@ -27,7 +29,7 @@ import { MIN_YEAR_DAYS } from '../lib/cities';
 		<h2>Niveles</h2>
 		<p>Bajo, hasta 15 µg/m³ de PM2.5. Medio, hasta 25. Alto, hasta 37,5. Muy alto, por encima. Los cortes son la guía de la OMS y dos de sus objetivos intermedios. <strong>No es el índice oficial</strong> de calidad del aire.</p>
 		<h2>Polvo sahariano</h2>
-		<p>Marcamos «polvo probable» cuando el modelo CAMS da una media diaria de {DUST_DAY} µg/m³ de polvo o más. Es <strong>una estimación nuestra, no el descuento oficial</strong>, y el corte influye. Con un corte de 5 µg/m³, San Basilio seguiría por encima de 18 días de PM2.5 en {data.year}, pero más años cumplirían el de PM10. Solo clasificamos desde 2018, el primer año con datos de polvo.</p>
+		<p>Marcamos «polvo probable» cuando el modelo CAMS da una media diaria de {DUST_DAY} µg/m³ de polvo o más. Es <strong>una estimación nuestra, no el descuento oficial</strong>, y el corte influye. Con un corte de 5 µg/m³, San Basilio seguiría por encima de 18 días de PM2.5 en {data.annualYear}, pero más años cumplirían el de PM10. Solo clasificamos desde 2018, el primer año con datos de polvo.</p>
 		<h2>Mortalidad</h2>
 		<p>Comparamos las muertes diarias de la provincia (MoMo, Instituto de Salud Carlos III) con el PM10 medio de San Basilio y Alcantarilla entre 2015 y 2025. El modelo es una regresión de Poisson que corrige por estación del año, temperatura y día de la semana. Excluye de marzo de 2020 a marzo de 2022 por la pandemia. Es una <strong>prueba exploratoria sin revisión externa</strong>.</p>
 		<p>Por cada 10 µg/m³ más de PM10 sale un +0,35 % de muertes, con un margen de −0,2 % a +0,9 %. El margen incluye el cero, así que <strong>no lo demuestra</strong>. Por eso no está en la portada.</p>

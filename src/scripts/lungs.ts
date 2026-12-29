@@ -5,20 +5,31 @@ import { createLungsRenderer, drawFlat, FLIGHT, loadLungs, pixelRatio, readPalet
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
+interface Year { year: number; bad: number; span: string; days: { d: string; v: number | null }[] }
+
 export async function mountLungs(root: HTMLElement) {
-	const days: { d: string; v: number | null }[] = JSON.parse(root.dataset['days'] ?? '[]');
+	const years: Year[] = JSON.parse(root.dataset['years'] ?? '[]');
+	const picked = document.querySelector<HTMLElement>('[data-pick-year][aria-pressed=true]')?.dataset['pickYear'];
+	let { days, bad: total, span } = years.find((y) => String(y.year) === picked) ?? years[0] ?? { days: [], bad: 0, span: '' };
 	const limit = Number(root.dataset['limit']);
 	const stage = root.querySelector<HTMLElement>('.stage');
 	const canvas = root.querySelector<HTMLCanvasElement>('canvas');
 	const turn = root.querySelector<HTMLElement>('.turn');
 	const hint = root.querySelector<HTMLElement>('.hint');
 	const count = root.querySelector<HTMLElement>('[data-count]');
+	const spanText = root.querySelector<HTMLElement>('[data-span]');
 	const month = root.querySelector<HTMLElement>('[data-month-name]');
-	if (!stage || !canvas || !turn || !count || !month) return;
+	if (!stage || !canvas || !turn || !count || !month || !spanText) return;
 	const rest = await loadLungs(root.dataset['src'] ?? '/lungs.bin');
 	const n = Math.floor(rest.length / 3);
-	const day = shareGrains(days.map((d) => d.v), n);
-	const bad = days.map((d) => (d.v ?? 0) > limit);
+	let day = shareGrains([], n), bad: boolean[] = [];
+	const spread = () => {
+		day = shareGrains(days.map((d) => d.v), n);
+		bad = days.map((d) => (d.v ?? 0) > limit);
+		spanText.textContent = span;
+		canvas.setAttribute('aria-label', `Unos pulmones que se forman con el polvo de cada día ${span}. Lo más oscuro es de los ${total} días que pasaron de la guía de la OMS.`);
+	};
+	spread();
 	const birth = new Float32Array(n * 4), seed = new Float32Array(n);
 	for (let i = 0; i < n; i++) seed[i] = (i * 0.61803398875) % 1;
 	const grains: GrainSet = { rest, birth, seed };
@@ -101,6 +112,12 @@ export async function mountLungs(root: HTMLElement) {
 		root.classList.add('still');
 	}
 
+	document.addEventListener('yearchange', (e) => {
+		const next = years.find((y) => String(y.year) === (e as CustomEvent<{ year: string }>).detail.year);
+		if (!next) return;
+		({ days, bad: total, span } = next);
+		spread(); layout(); start();
+	});
 	theme(); layout(); start();
 	new ResizeObserver(() => { layout(); start(); }).observe(stage);
 	new IntersectionObserver(([e]) => { visible = Boolean(e?.isIntersecting); start(); }).observe(root);
