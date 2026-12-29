@@ -91,7 +91,7 @@ The complaint form runs in the browser. It sends nothing and stores nothing. Kee
 
 ## Licences
 
-The code has no licence yet, so all rights are reserved.
+The code is under the [MIT licence](LICENSE). It does not cover the files below, which keep their own:
 
 - **Cabinet Grotesk** (ITF Free Font License 2.0) can be self-hosted but not redistributed. Do not commit the font file, subset it or convert it.
 - **Lungs**: `public/lungs.bin` is derived from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html), © The Database Center for Life Science, CC BY 4.0. We added the fine branches. The credit on the page is required. `scripts/lungs-dust.py` explains how to rebuild it.
