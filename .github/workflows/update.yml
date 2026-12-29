@@ -8,6 +8,8 @@ on:
     - cron: '17 5 * * *'
   push:
     branches: [main]
+  # Forks get no secrets here, and the steps that use them never run on a pull request.
+  pull_request:
   workflow_dispatch:
     inputs:
       accept_data:
@@ -19,13 +21,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: update
+  group: update-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   update:
-    # Our own runners in mew and mewtwo: they cost no Actions minutes.
-    runs-on: self-hosted-aire-wurcia
+    # Never a self-hosted runner: the repository is public, so anyone can propose code that runs here.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,9 +69,22 @@ jobs:
 
       - name: Report the failure
         # A job that runs out of time is cancelled, not failed.
-        if: failure() || cancelled()
+        if: (failure() || cancelled()) && github.event_name != 'pull_request'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: ./scripts/telegram.sh "aire.wurcia no se ha actualizado hoy. Sigue publicada la versión anterior. $RUN_URL"
+
+  keep-alive:
+    # GitHub turns off the schedule of a public repository after 60 days without activity.
+    # Enabling the workflow again restarts that count. This job runs no code from the repository.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

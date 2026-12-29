@@ -37,7 +37,9 @@ The measurements come from three places:
 
 ## The daily update
 
-`.github/workflows/update.yml` runs at 05:17 UTC, on every push to `main`, and by hand. It fetches the data, runs the checks and builds the site on our own runners (`self-hosted-aire-wurcia`), which cost no Actions minutes.
+`.github/workflows/update.yml` runs at 05:17 UTC, on every push to `main`, on pull requests, and by hand. It fetches the data, runs the checks and builds the site on GitHub's runners, which are free for public repositories. Pull requests never publish and get no secrets.
+
+GitHub turns off the schedule of a public repository after 60 days without activity. The `keep-alive` job enables the workflow again every day to restart that count.
 
 `bun run data` refuses to replace the data when the last measurement is more than 48 hours old, the reference station is silent, a yearly mean is missing, or a year has lost more than 5 days at any station. It compares with the copy in the repository and with the one published at `/air.json`. Then the job fails, the published site stays as it was, and a message goes to Telegram. If the loss is a real correction, run the workflow by hand with `accept_data`.
 
