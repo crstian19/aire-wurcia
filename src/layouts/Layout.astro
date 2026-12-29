@@ -1,0 +1,54 @@
+---
+import ThemeKey from '../components/ThemeKey.svelte';
+import '@fontsource-variable/inter/index.css';
+import display from '../assets/fonts/CabinetGrotesk-Variable.woff2?url';
+import '../styles/global.css';
+import data from '../data/air.json';
+import { localHour } from '../lib/air';
+import { shortDate } from '../lib/format';
+
+interface Props { title: string; description: string; }
+const { title, description } = Astro.props;
+const home = Astro.url.pathname === '/';
+const links = [
+	['Salud', '/#salud'], ['Otras ciudades', '/#ciudades'], ['Días sin ZBE', '/#zbe'], ['Normas incumplidas', '/#normas'], ['Lo que exige Europa', '/#europa'], ['Últimas 24 horas', '/#ahora'], ['Historial', '/#dias'], ['Límites de 2030', '/#limite'],
+	['La peor hora', '/#noche'], ['Lo que dicen las apps', '/#modelo'], ['Cómo quejarse', '/#quejarse'],
+] as const;
+const updated = `${shortDate(data.lastHour.slice(0, 10))}, ${(localHour(data.lastHour) + 1) % 24}:00`;
+---
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+		<script is:inline>
+			try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+		</script>
+		<link rel="preload" href={display} as="font" type="font/woff2" crossorigin />
+</head>
+	<body>
+		<a class="skip" href="#content">Saltar al contenido</a>
+		<header class="side frame">
+			<a class="brand" href="/"><img src="/icon.svg" width="30" height="30" alt="" />aire.wurcia</a>
+			<nav aria-label="Secciones">
+				<p>El aire</p>
+				<ul>{links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+				<p>Proyecto</p>
+				<ul><li><a href="/metodo/" aria-current={home ? undefined : 'page'}>Método y fuentes</a></li></ul>
+			</nav>
+			<div class="theme"><ThemeKey client:only="svelte" /></div>
+			<p class="updated">Datos hasta el {updated}</p>
+		</header>
+		<main id="content"><slot /></main>
+		<footer>
+			<div class="frame">
+				<p>Proyecto ciudadano independiente. No es un servicio oficial. Los datos de {data.year} son provisionales y pueden cambiar cuando se validen.</p>
+				<p>Mediciones: red de vigilancia de la Región de Murcia, directamente o a través de la Agencia Europea de Medio Ambiente. Modelo: Copernicus CAMS, a través de Open-Meteo. <a href="/metodo/">Método y fuentes</a></p>
+			</div>
+		</footer>
+	</body>
+</html>

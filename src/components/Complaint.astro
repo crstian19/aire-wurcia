@@ -1,0 +1,137 @@
+---
+import { FILING } from '../lib/filing';
+import { LETTERS } from '../lib/letters';
+
+const body = (id: string) => LETTERS.find((l) => l.id === id)?.body ?? '';
+---
+<div class="complaint" id="queja" data-city={body('ayuntamiento')} data-ombudsman={body('defensor')}>
+	<section class="stage-step">
+		<h3><span>1</span> Pon tus datos</h3>
+		<div class="pair">
+			<form class="fields" autocomplete="on">
+				<label>Nombre y apellidos <input name="name" autocomplete="name" /></label>
+				<label>DNI o NIE <input name="dni" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+				<label>Nacionalidad <input name="nation" value="española" autocomplete="off" /></label>
+				<label>Correo o dirección para que te contesten <input name="contact" autocomplete="email" /></label>
+				<label>Cómo te afecta, si quieres contarlo <textarea name="reason" rows="3" placeholder="Mi hija tiene asma y su colegio está junto a la autovía"></textarea></label>
+				<p class="note"><strong>Lo que escribes no sale de tu navegador.</strong> No lo guardamos ni lo vemos. Si cierras la página, se borra.</p>
+			</form>
+			<div class="paper">
+				<pre id="letter-ayuntamiento" tabindex="0" role="region" aria-label="Tu escrito para el Ayuntamiento">{body('ayuntamiento')}</pre>
+				<p class="gaps" role="status"></p>
+				<p class="actions"><button class="copy" type="button" data-copy="ayuntamiento">Copiar texto</button> <button class="copy" type="button" data-print>Imprimir o guardar en PDF</button></p>
+			</div>
+		</div>
+	</section>
+
+	<section class="stage-step">
+		<h3><span>2</span> Preséntalo. Es gratis</h3>
+		<div class="pair ways">
+			<div>
+				<h4>Por internet, con Cl@ve o certificado</h4>
+				<ol>
+					<li>Copia tu escrito con el botón de arriba.</li>
+					<li>Abre la <a href={FILING.petition} target="_blank" rel="noopener">Instancia general del Ayuntamiento</a> y pulsa <strong>Tramitar</strong>.</li>
+					<li>Entra con <strong>Cl@ve, DNI electrónico o certificado</strong>.</li>
+					<li>Marca <strong>Soy la persona interesada</strong> y pulsa <strong>Siguiente</strong>.</li>
+					<li>Pega el texto en la <strong>solicitud</strong>. Si no cabe, adjunta el PDF.</li>
+					<li>Firma. Si no tienes certificado, elige la firma <strong>sin certificado</strong>.</li>
+					<li>Pulsa <strong>Presentar solicitud</strong> y <strong>no cierres la página</strong> hasta ver el número de registro.</li>
+					<li><strong>Descarga el justificante.</strong> Sin él no puedes demostrar que lo presentaste.</li>
+				</ol>
+				<p class="note">Si dice «nivel de autenticación insuficiente», entra con el DNI electrónico o un certificado. ¿No tienes Cl@ve? <a href={FILING.clave} target="_blank" rel="noopener">Así se consigue</a>.</p>
+			</div>
+			<div>
+				<h4>En persona, con tu DNI</h4>
+				<ol>
+					<li>Pide cita en el <a href="tel:010">010</a> o en el <a href={`tel:+34${FILING.cityPhone.replaceAll(' ', '')}`}>{FILING.cityPhone}</a>. También puedes ir y coger número.</li>
+					<li><strong>Imprime dos copias</strong> de tu escrito y fírmalas.</li>
+					<li>Imprime la <a href={FILING.petitionForm} target="_blank" rel="noopener">Instancia general</a>, pon tus datos y escribe <strong>«Ver escrito adjunto»</strong> donde dice «Expone/Solicita».</li>
+					<li>Ve a una <a href={FILING.offices} target="_blank" rel="noopener">oficina municipal</a> con <strong>tu DNI</strong>: Glorieta de España, Abenarabi o Plaza de Europa.</li>
+					<li>Di: <strong>«Quiero registrar este escrito y llevarme el justificante».</strong></li>
+					<li><strong>No te vayas sin el justificante</strong> con el número y la fecha de registro.</li>
+				</ol>
+				<p class="note">Horario habitual: de lunes a jueves de 8:30 a 17:00, y viernes hasta las 14:00. En Navidad, verano y festivos cambia. Hay más oficinas en pedanías y distritos.</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="stage-step">
+		<h3><span>3</span> Apunta el día en que se les acaba el plazo</h3>
+		<div class="pair">
+			<form class="fields">
+				<label>Día en que lo presentaste <input name="day" type="date" /></label>
+				<label>Número de registro <input name="entry" autocomplete="off" spellcheck="false" /></label>
+			</form>
+			<div class="due">
+				<p role="status" data-due>Tienen <strong>tres meses</strong> para contestarte.</p>
+				<p><button class="copy" type="button" data-reminder hidden>Añadir a mi calendario</button></p>
+				<p class="note">El plazo vale si admiten tu petición. Si la rechazan, tienen <strong>45 días hábiles</strong> para decírtelo y explicar por qué. Si no dicen nada, <strong>queda admitida</strong>. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2001-21090">Ley Orgánica 4/2001, artículos 9 y 11</a></p>
+			</div>
+		</div>
+	</section>
+
+	<section class="stage-step">
+		<h3><span>4</span> Si no contestan, al Defensor del Pueblo</h3>
+		<div class="pair ways">
+			<div>
+				<p>Al Ayuntamiento <strong>ya le llamó la atención por esto</strong> en 2024, en la queja 23030386. Tu escrito sin respuesta le da otro motivo. <strong>Es gratis y no necesitas abogado.</strong></p>
+				<ol>
+					<li>Copia el texto. Lleva ya los datos que has puesto arriba. <strong>Lo que falta sale en rojo.</strong></li>
+					<li>Abre el <a href={FILING.ombudsman} target="_blank" rel="noopener">formulario de queja</a> y pégalo en <strong>Motivo de la queja</strong>.</li>
+					<li>En <strong>Documentación</strong>, adjunta tu escrito y el justificante.</li>
+					<li>Pon tus datos, revisa la <strong>vista previa</strong> y envíala.</li>
+				</ol>
+				<p class="note">¿Te atascas? Llama gratis al <a href={`tel:${FILING.ombudsmanPhone.replaceAll(' ', '')}`}>{FILING.ombudsmanPhone}</a>. No puede obligar al Ayuntamiento, pero sí <strong>pedirle explicaciones</strong>. Tienes <strong>un año</strong> desde que conoces los hechos.</p>
+			</div>
+			<div class="paper">
+				<pre id="letter-defensor" tabindex="0" role="region" aria-label="Tu queja para el Defensor del Pueblo">{body('defensor')}</pre>
+				<p class="actions"><button class="copy" type="button" data-copy="defensor">Copiar texto</button></p>
+			</div>
+		</div>
+	</section>
+</div>
+
+<style>
+	.complaint { margin-top: 36px; }
+	.stage-step { padding: 36px 0; border-top: 1px solid var(--line); }
+	h3 { display: flex; gap: 14px; align-items: baseline; font-size: clamp(24px, 2.6vw, 32px); }
+	h3 span { color: var(--red); }
+	h4 { font: 700 19px/1.3 var(--sans); }
+	.pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px 48px; margin-top: 22px; }
+	.ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.fields { display: grid; gap: 16px; align-content: start; }
+	label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+	input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--muted); border-radius: 8px; background: var(--paper); color: var(--ink); font: 400 16px/1.4 var(--sans); }
+	textarea { resize: vertical; }
+	textarea::placeholder { color: var(--muted); opacity: 1; }
+	input:focus-visible, textarea:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+	pre { max-height: 440px; margin: 0; padding: 22px; overflow: auto; border-radius: 8px; background: var(--raised); font: 15px/1.6 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+	pre :global(mark) { padding: 0; background: none; color: var(--red); font-weight: 600; }
+	.gaps { min-height: 22px; margin-top: 10px; color: var(--red); font-size: 14px; }
+	.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+	.actions .copy:first-child { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+	ol { display: grid; gap: 12px; margin: 16px 0 0; padding: 0 0 0 26px; }
+	li { padding-left: 4px; }
+	li::marker { color: var(--muted); font-weight: 600; }
+	.due > p:first-child { font: 700 clamp(22px, 2.4vw, 30px)/1.25 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+	.due > p:first-child :global(strong) { color: var(--red); font-weight: inherit; }
+	.due .copy { margin-top: 14px; }
+	@media (width < 860px) { .pair, .ways { grid-template-columns: minmax(0, 1fr); } }
+	@media (scripting: none) { .fields, .actions, .gaps { display: none; } }
+</style>
+<style is:global>
+	#sheet { display: none; }
+	@media print {
+		.print-letter body { padding: 0; background: #fff; }
+		.print-letter body > :not(#sheet) { display: none !important; }
+		.print-letter #sheet { display: block; margin: 0; color: #000; font: 11.5pt/1.5 var(--sans); white-space: pre-wrap; }
+		@page { margin: 22mm; }
+	}
+</style>
+
+<script>
+	import { mountComplaint } from '../scripts/complaint';
+	const root = document.getElementById('queja');
+	if (root) mountComplaint(root);
+</script>
