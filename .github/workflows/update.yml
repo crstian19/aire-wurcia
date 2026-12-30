@@ -5,7 +5,10 @@ name: Update
 on:
   schedule:
     # 05:17 UTC: the station's day ends at 23:00 UTC and the EEA needs a few hours.
+    # GitHub can delay or drop a scheduled run, so two more later in the day catch up.
     - cron: '17 5 * * *'
+    - cron: '43 9 * * *'
+    - cron: '43 15 * * *'
   push:
     branches: [main]
   # Forks get no secrets here, and the steps that use them never run on a pull request.
@@ -161,7 +164,7 @@ jobs:
         if: ${{ !cancelled() && (needs.update.result != 'success' || contains(fromJSON('["failure", "cancelled"]'), needs.publish.result)) }}
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: ./scripts/telegram.sh "aire.wurcia no se ha actualizado hoy. Sigue publicada la versión anterior. $RUN_URL"
+        run: ./scripts/telegram.sh "Ha fallado una actualización de aire.wurcia. Sigue publicada la versión anterior. $RUN_URL"
 
   keep-alive:
     # GitHub turns off the schedule of a public repository after 60 days without activity.

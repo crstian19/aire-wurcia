@@ -37,7 +37,7 @@ The measurements come from three places:
 
 ## The daily update
 
-`.github/workflows/update.yml` runs at 05:17 UTC, on every push to `main`, on pull requests, and by hand. It fetches the data, runs the checks and builds the site on GitHub's runners, which are free for public repositories. The regional site does not answer some of those machines, so a failed download is tried once more from another one. Pull requests use the data in the repository, never publish and get no secrets.
+`.github/workflows/update.yml` runs at 05:17, 09:43 and 15:43 UTC, on every push to `main`, on pull requests, and by hand. It fetches the data, runs the checks and builds the site on GitHub's runners, which are free for public repositories. GitHub can delay or drop a scheduled run, so there are three a day and the next one catches up. The regional site does not answer some of those machines, so a failed download is tried once more from another one. Pull requests use the data in the repository, never publish and get no secrets.
 
 GitHub turns off the schedule of a public repository after 60 days without activity. The `keep-alive` job enables the workflow again every day to restart that count.
 
