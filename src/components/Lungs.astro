@@ -16,7 +16,7 @@ const lastMonth = first && new Date(`${first.days.at(-1)?.d}T12:00Z`).toLocaleDa
 			<h2>Un año de aire en Murcia</h2>
 			<p class="tally" aria-hidden="true"><strong><span data-count>{first?.bad}</span> <small>días</small></strong><span>insalubres <span data-span>{first?.span}</span>, hasta <span data-month-name>{lastMonth}</span></span></p>
 		</div>
-		<p class="note">Cada día suelta tanto polvo como partículas finas midió San Basilio. El más marcado es el de los días insalubres. Es una ilustración: no dice cuánto se queda en un pulmón. Anatomía: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a>, © DBCLS, CC BY 4.0, con ramas finas añadidas.</p>
+		<p class="note">Cuantas más partículas finas hubo un día, más puntos hay en el dibujo. Los más oscuros son de los días insalubres.<span class="credit">Modelo 3D de <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D</a>, © DBCLS, CC BY 4.0, modificado.</span></p>
 		<p class="hint" hidden>Arrastra para girarlo</p>
 	</div>
 </div>
@@ -36,6 +36,7 @@ const lastMonth = first && new Date(`${first.days.at(-1)?.d}T12:00Z`).toLocaleDa
 	.tally strong { display: block; color: var(--red); font: 800 clamp(64px, 8vw, 112px)/.95 var(--display); letter-spacing: -.05em; white-space: nowrap; }
 	.tally small { margin-left: -.1em; font-size: .38em; letter-spacing: -.03em; }
 	.note { position: absolute; bottom: 5svh; left: 0; max-width: 270px; }
+	.credit { display: block; margin-top: 4px; }
 	.hint { position: absolute; right: 24px; bottom: 5svh; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font-size: 12px; pointer-events: none; }
 	@container (width <= 720px) {
 		.over { inset: 3svh 0 auto; max-width: none; }
